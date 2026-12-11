@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+  <title>NEON RACER</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Cpath d=%22M8 1L2 15h12z%22 fill=%22none%22 stroke=%22%23ff8a1f%22 stroke-width=%222%22/%3E%3C/svg%3E" />
+  <meta name="description" content="Seated WebXR neon racing with a built-in track editor. Made for Meta Quest 3." />
+  <style>
+    :root { --holo: #ff8a1f; --crystal: #22f0ff; --fog: #b0107a; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: #07020c; overflow: hidden; color: #fff;
+      font-family: "Arial Black", "Helvetica Neue", Roboto, Arial, sans-serif; }
+    #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+    #overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      background: radial-gradient(ellipse at 50% 120%, rgba(176,16,122,0.55), rgba(7,2,12,0.92) 60%); z-index: 10; }
+    #overlay.hidden { display: none; }
+    .card { text-align: center; padding: 40px 48px; max-width: 640px; border: 1px solid rgba(255,138,31,0.4);
+      background: rgba(5,2,10,0.7); box-shadow: 0 0 60px rgba(176,16,122,0.35), inset 0 0 40px rgba(34,240,255,0.05); }
+    h1 { margin: 0; font-size: 64px; letter-spacing: 10px; color: var(--holo);
+      text-shadow: 0 0 12px var(--holo), 0 0 40px var(--fog); }
+    .tag { margin: 6px 0 28px; letter-spacing: 6px; color: var(--crystal); text-shadow: 0 0 10px var(--crystal); font-size: 14px; }
+    button { font: inherit; font-size: 22px; letter-spacing: 4px; padding: 16px 34px; margin: 8px; cursor: pointer;
+      color: #fff; background: rgba(255,138,31,0.15); border: 2px solid var(--holo); box-shadow: 0 0 18px rgba(255,138,31,0.5);
+      transition: transform 0.1s, background 0.2s; }
+    button:hover:not(:disabled) { background: rgba(255,138,31,0.35); transform: scale(1.04); }
+    button.alt { border-color: var(--crystal); background: rgba(34,240,255,0.08); box-shadow: 0 0 18px rgba(34,240,255,0.35); font-size: 16px; }
+    button:disabled { opacity: 0.35; cursor: not-allowed; }
+    #xr-status { margin-top: 18px; font-family: "Roboto Mono", monospace; font-size: 13px; color: #cfc; opacity: 0.85; }
+    .keys { margin-top: 24px; text-align: left; font-family: "Roboto Mono", monospace; font-size: 12px; line-height: 1.7; color: rgba(255,255,255,0.7);
+      columns: 2; column-gap: 28px; }
+    .keys b { color: var(--crystal); font-weight: normal; }
+    #build { position: fixed; right: 10px; bottom: 8px; font: 11px "Roboto Mono", monospace; color: rgba(255,255,255,0.35); z-index: 11; }
+    #help { position: fixed; left: 10px; bottom: 8px; font: 12px "Roboto Mono", monospace; color: rgba(255,255,255,0.55); z-index: 5;
+      display: none; line-height: 1.6; pointer-events: none; text-shadow: 0 0 4px #000; }
+    body.playing #help { display: block; }
+    body.nohelp #help { display: none; }
+    #fps { position: fixed; left: 10px; top: 8px; font: 12px "Roboto Mono", monospace; color: var(--crystal); z-index: 5; white-space: pre; display: none; }
+  </style>
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three/three.module.js" } }
+  </script>
+</head>
+<body>
+  <canvas id="c" tabindex="0"></canvas>
+  <div id="overlay">
+    <div class="card">
+      <h1>NEON RACER</h1>
+      <div class="tag">SEATED · TWIN JETS · BUILD YOUR OWN TRACK</div>
+      <button id="enter-vr" disabled>ENTER VR</button><br />
+      <button id="enter-desktop" class="alt">PLAY ON DESKTOP</button>
+      <div id="xr-status">Checking for a headset…</div>
+      <div class="keys">
+        <b>VR</b> hold trigger + tilt each controller = that jet<br />
+        <b>VR</b> smash EJECT (either side) = map mode<br />
+        <b>VR</b> grip = grab the model / the drop-in car<br />
+        <b>VR</b> poke the palettes, trigger = use tool<br />
+        <b>W/S</b> left jet · <b>I/K</b> right jet<br />
+        <b>Arrows</b> both jets / steer<br />
+        <b>E</b> eject · <b>Space</b> skip / restart<br />
+        <b>R</b> retrack · <b>M</b> music · <b>F</b> FPS<br />
+        <b>Map</b> click palette / drag handles<br />
+        <b>Map</b> RMB rotate · MMB pan · wheel zoom<br />
+        <b>1–8</b> tools · <b>[ ]</b> brush · <b>Enter</b> race<br />
+        <b>Ctrl+Z / Ctrl+Y</b> undo / redo
+      </div>
+    </div>
+  </div>
+  <div id="help">W/S left jet · I/K right jet · arrows · E eject · Space skip/restart · R retrack<br />
+    MAP: click palettes · 1–8 tools · drag handles · RMB rotate · MMB pan · wheel zoom · [ ] brush · drag the car to drop in · Enter race · H hide</div>
+  <div id="fps"></div>
+  <div id="build"></div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
