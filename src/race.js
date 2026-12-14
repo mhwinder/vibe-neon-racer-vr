@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { C } from './config.js';
 import { Vehicle } from './vehicle.js';
-import { M_DROP, M_TRACK, M_OFF } from './mask.js';
+import { M_DROP, M_TRACK, M_OFF, M_WALL } from './mask.js';
 import { Store } from './storage.js';
 import { courseHash } from './trackdata.js';
 import { vehicleOutline } from './hud.js';
@@ -74,6 +74,8 @@ export class Race {
     this.tunnel = null;
     this.fadeIn = 0;
     this.near.clear();
+    this.jumpHeld = false;
+    this.landed = null;
     const nr = this.path.nearest(x, z);
     this.prog = { i: nr.i, s: nr.s, r: wrapHalf(nr.s - this.track.gateS), lat: nr.dist, hw: nr.hw, lx: x, lz: z };
     this.hash = courseHash(this.track);
@@ -222,6 +224,12 @@ export class Race {
     }
     if (!running || this.tunnel) { tL = 0; tR = 0; }
 
+    // Jump: A / X (either hand) or Space. Holding it runs the downward hover jet.
+    const v = this.veh;
+    const jumpHit = g.xrActive ? inp.hands.some((hd) => hd.connected && hd.btnAPressed) : inp.hit('Space');
+    this.jumpHeld = running && !this.tunnel && (g.xrActive ? inp.hands.some((hd) => hd.connected && hd.btnA) : inp.key('Space'));
+    if (running && !this.tunnel && jumpHit && this.phase === 'run' && v.jump()) this.onJump();
+
     // Fixed-step simulation.
     const h = 1 / C.SIM_HZ;
     this.acc = Math.min(this.acc + dt, 0.1);
@@ -230,6 +238,8 @@ export class Race {
       this.simStep(h, tL, tR);
     }
     this.fxCool = Math.max(0, this.fxCool - dt);
+    if (this.landed) { this.onLand(this.landed.impact); this.landed = null; }
+    if (v.falling && !this.tunnel && v.y < -C.FALL_CRASH_DEPTH) this.fallOut();
 
     if (this.tunnel) this.updateTunnel(dt);
     else this.updateProgress(dt);
@@ -253,7 +263,8 @@ export class Race {
     const off = surf === M_OFF;
     if (running && !this.tunnel) {
       [[inp.left, tL], [inp.right, tR]].forEach(([hand, th]) => {
-        const rumble = (Math.abs(th) > 0.02 ? 0.05 + 0.3 * Math.abs(th) : 0) + (off && this.veh.speed > 3 ? 0.2 : 0) + (this.veh.boost > 0 ? 0.3 : 0);
+        const rumble = (Math.abs(th) > 0.02 ? 0.05 + 0.3 * Math.abs(th) : 0) + (off && !this.veh.air && this.veh.speed > 3 ? 0.2 : 0)
+          + (this.veh.boost > 0 ? 0.3 : 0) + (this.veh.hovering ? 0.35 : 0);
         if (rumble > 0) hand.pulse(rumble, 50);
       });
     }
@@ -283,7 +294,8 @@ export class Race {
   simStep(h, tL, tR) {
     const v = this.veh;
     const surf = this.mask.typeAt(v.x, v.z);
-    v.step(h, tL, tR, surf === M_TRACK ? 'track' : 'off');
+    const land = v.step(h, tL, tR, surf === M_TRACK ? 'track' : surf === M_DROP ? 'drop' : 'off', this.jumpHeld);
+    if (land && (!this.landed || land.impact > this.landed.impact)) this.landed = land;
     if (this.tunnel) {
       const k = Math.exp(-h / C.TUNNEL_DECAY_TAU);
       v.vx *= k; v.vz *= k; v.yawRate *= k;
@@ -296,8 +308,10 @@ export class Race {
 
   collide() {
     const v = this.veh, R = C.VEHICLE_RADIUS;
-    // Crystals (circles at the base).
+    if (v.falling) return; // over the edge: nothing left to hit
+    // Crystals (circles at the base). A big enough hop clears the small ones.
     for (const c of this.track.crystals) {
+      if (v.y > c.scale * 2.4) continue;
       const rr = R + c.scale * 0.9;
       const dx = v.x - c.x, dz = v.z - c.z;
       const d2 = dx * dx + dz * dz;
@@ -310,11 +324,10 @@ export class Race {
         return;
       }
     }
-    // Walls + drops from the mask.
-    let sx = 0, sz = 0, cnt = 0, drops = 0;
+    // Walls from the mask. Drops don't block any more: drive (or land) over one and you fall.
+    let sx = 0, sz = 0, cnt = 0;
     for (const [cx, cz] of RING) {
-      const tp = this.mask.typeAt(v.x + cx * R, v.z + cz * R);
-      if (tp < M_OFF) { sx += cx; sz += cz; cnt++; if (tp === M_DROP) drops++; }
+      if (this.mask.typeAt(v.x + cx * R, v.z + cz * R) === M_WALL) { sx += cx; sz += cz; cnt++; }
     }
     if (!cnt) return;
     let nx = -sx, nz = -sz;
@@ -324,11 +337,11 @@ export class Race {
     const preX = v.x, preZ = v.z;
     for (let k = 0; k < 60; k++) {
       let blocked = false;
-      for (const [cx, cz] of RING) if (this.mask.typeAt(v.x + cx * R, v.z + cz * R) < M_OFF) { blocked = true; break; }
+      for (const [cx, cz] of RING) if (this.mask.typeAt(v.x + cx * R, v.z + cz * R) === M_WALL) { blocked = true; break; }
       if (!blocked) break;
       v.x += nx * 0.05; v.z += nz * 0.05;
     }
-    this.impact(drops * 2 >= cnt ? 'drop' : 'wall', nx, nz, preX, preZ);
+    this.impact('wall', nx, nz, preX, preZ);
   }
 
   impact(type, nx, nz, preX, preZ) {
@@ -351,7 +364,6 @@ export class Race {
         const s = Math.min(1, -vn / 15 + 0.2);
         g.fx.sparks.burst(cx, 0.6, cz, 8 + Math.round(s * 20), type === 'crystal' ? 'crystal' : 'holo', 6 + s * 6);
         if (s > 0.35) { ripple(cx, cz, 0.5 * s, type === 'crystal' ? 'crystal' : 'holo'); g.fx.rings.spawn(cx, 0.3, cz, 0.5, 5 + s * 6, 0.4, 'holo'); }
-        if (type === 'drop') g.fx.barriers.flash(cx, cz, nx, nz);
         g.audio.impact(s, pan);
         const hand = side === 'right' ? g.input.right : g.input.left;
         const other = side === 'right' ? g.input.left : g.input.right;
@@ -363,7 +375,6 @@ export class Race {
       v.x = preX; v.z = preZ;
       this.tunnel = { t: 0, crashS: this.prog.s };
       g.fx.sparks.burst(cx, 0.8, cz, 40, 'crystal', 12);
-      if (type === 'drop') g.fx.barriers.flash(cx, cz, nx, nz, 'crystal');
       g.audio.tunnel();
       g.audio.muffleSweep();
       ripple(cx, cz, 1.4, 'crystal');
@@ -371,6 +382,37 @@ export class Race {
       for (const hnd of g.input.hands) hnd.pulse(1, 300, true);
       g.hud.message('QUANTUM TUNNELLING', 1.2, g.time);
     }
+  }
+
+  onJump() {
+    const v = this.veh, g = this.g;
+    g.audio.whoosh(0);
+    g.audio.retrack();
+    g.fx.rings.spawn(v.x, 0.15, v.z, 1, 10, 0.4, 'holo');
+    g.fx.sparks.burst(v.x, 0.2, v.z, 24, 'holo', 6, 0.6, 3);
+    ripple(v.x, v.z, 0.6, 'holo');
+    for (const h of g.input.hands) h.pulse(0.6, 70, true);
+  }
+
+  onLand(impact) {
+    const v = this.veh, g = this.g;
+    const s = Math.min(1, impact / 12);
+    g.audio.impact(0.25 + s * 0.6, 0);
+    g.fx.rings.spawn(v.x, 0.15, v.z, 1, 8 + s * 10, 0.45, 'crystal');
+    g.fx.sparks.burst(v.x, 0.3, v.z, 12 + Math.round(s * 30), 'crystal', 6 + s * 6, 0.7, 3);
+    if (s > 0.3) ripple(v.x, v.z, 0.5 + s, 'crystal');
+    for (const h of g.input.hands) h.pulse(0.4 + s * 0.6, 90, true);
+  }
+
+  /** Fell FALL_CRASH_DEPTH below the ledge: crash out like a head-on hit. */
+  fallOut() {
+    const g = this.g, v = this.veh;
+    this.tunnel = { t: 0, crashS: this.prog.s };
+    g.audio.tunnel();
+    g.audio.muffleSweep();
+    g.fx.sparks.burst(v.x, v.y, v.z, 40, 'fog', 10);
+    for (const h of g.input.hands) h.pulse(1, 300, true);
+    g.hud.message('LOST TO THE ABYSS', 1.2, g.time);
   }
 
   updateTunnel(dt) {
@@ -531,7 +573,7 @@ export class Race {
     this.recT -= dt;
     if (this.recT > 0) return;
     this.recT = 0.05;
-    this.rec.push([this.raceTime - this.lapStart, this.veh.x, this.veh.z, this.veh.heading]);
+    this.rec.push([this.raceTime - this.lapStart, this.veh.x, this.veh.z, this.veh.heading, Math.round(this.veh.y * 10) / 10]);
   }
 
   updateGhost() {
@@ -547,7 +589,8 @@ export class Race {
     let dh = b[3] - a[3];
     if (dh > Math.PI) dh -= Math.PI * 2;
     if (dh < -Math.PI) dh += Math.PI * 2;
-    m.position.set(a[1] + (b[1] - a[1]) * f, 0, a[2] + (b[2] - a[2]) * f);
+    const ay = a[4] || 0, by = b[4] || 0; // older ghosts have no height
+    m.position.set(a[1] + (b[1] - a[1]) * f, ay + (by - ay) * f, a[2] + (b[2] - a[2]) * f);
     m.rotation.y = a[3] + dh * f;
     m.visible = true;
   }
@@ -558,7 +601,7 @@ export class Race {
     const hgt = 0.35 + Math.min(1, v.speed / 45) * 0.9;
     [-1, 1].forEach((side, i) => {
       const x = v.x + v.rx * side * 1.05 - v.fx * 1.8, z = v.z + v.rz * side * 1.05 - v.fz * 1.8;
-      this.trails[i].push(x, z, 0.12, 0.12 + hgt, k, t);
+      this.trails[i].push(x, z, 0.12 + v.y, 0.12 + v.y + hgt, k, t);
       this.trails[i].update(t);
     });
     if (this.ghostMesh.visible) this.ghostTrail.push(this.ghostMesh.position.x, this.ghostMesh.position.z, 0.3, 1.4, 0.8, t);
@@ -586,7 +629,7 @@ export class Race {
 
   placeRig() {
     const r = this.g.rig;
-    r.position.set(this.veh.x, C.EYE_HEIGHT, this.veh.z);
+    r.position.set(this.veh.x, C.EYE_HEIGHT + this.veh.y, this.veh.z);
     r.rotation.set(0, this.veh.heading, 0);
   }
 }

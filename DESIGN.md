@@ -117,7 +117,7 @@ The state is position (x, z), heading, velocity (x, z) and yaw rate. Use a fixed
   - **DROP:** the edge down to the low tier, and bridge edges.
   - **CRYSTAL:** a circle at the crystal's base.
 - Suggested implementation: rasterize the drivable mask at fine resolution (~0.5 m) whenever the map changes. Treat the vehicle as a circle, and take the surface normal from the nearest boundary or the mask gradient.
-- **DROP edges have an energy barrier** that flickers visibly when touched. You never fall off.
+- **DROP edges have an energy barrier** that flickers visibly when touched. You never fall off. *(Replaced in v1.5: you can now fall off and crash out. See the v1.5 changes.)*
 
 **Impact classification** works the same for walls, drops and crystals:
 
@@ -518,6 +518,18 @@ Where the build differs from the spec above, or fills in details the spec left o
   - It folds back past `PALETTE_CLOSE_ANGLE`, unless a hand is within 30 cm.
   - On desktop, hovering the icon opens it, and moving the pointer off the panel closes it.
 - **Painting rebuilds the world at most every 0.3 s mid-stroke** (otherwise every 0.09 s).
+
+### v1.5 changes (2026-12-14): jump, hover and falling
+
+- **Jump:** A / X on either controller (Space on desktop). A tap pops you up at `JUMP_SPEED`, about a 2 m hop with ~0.9 s of airtime, which is about 35 m at full speed. That's enough to clear the canyon.
+- **Hover jet:** hold the button to keep a downward jet firing. It cancels gravity below `HOVER_HEIGHT` (2.5 m, well under the 12 m tunnel roof) for up to `HOVER_TIME` (1.2 s per tank), and refills at `HOVER_RECHARGE` on the ground. The controllers rumble while it runs.
+- **Air physics:**
+  - Grip drops to `GRIP_AIR`, the jets push at `AIR_THRUST_MULT` and drag falls to `AIR_DRAG_MULT`. Turning in the air spins the nose but barely changes where you're going.
+  - On landing, ground physics resume and the velocity snaps to the nose, keeping `LAND_KEEP_MIN`..100% of your speed (all of it when you land nose-first). So you can jump into a corner sideways and come out facing the exit.
+  - Landing gives a shockwave, sparks, a thud and haptics scaled by how hard you came down.
+- **Falling:** DROP edges no longer have barriers. If your centre goes over a drop on the ground, or you land over one, you fall. `FALL_CRASH_DEPTH` (5 m, about 0.7 s) below the ledge you crash out ("LOST TO THE ABYSS") and retrack like a head-on hit. Bridges are track, so they're solid.
+- **Crystals:** a hop clears the small ones (you collide only below 2.4× a crystal's scale). Walls still block at any height.
+- Trails, the camera and the best-lap ghost follow your height.
 
 ### v1.4 changes (2026-12-14): the archipelago
 

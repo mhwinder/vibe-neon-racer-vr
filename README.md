@@ -57,6 +57,7 @@ python3 -m http.server 8000
 |---|---|
 | **Hold trigger + tilt controller forward / back** | That side's jet: forward / reverse thrust (it's acceleration, not speed) |
 | **Both forward** | Go. **Opposite** = spin on the spot. **Uneven** = arc |
+| **A / X** (either hand) | Jump. **Hold** to keep a downward jet firing and hover (about 1.2 s per tank, refills on the ground) |
 | **Smash EJECT** (left or right of the cockpit) | Rocket into the sky → map mode |
 | **Countdown** | Relax your hands and hold both triggers. The countdown also calibrates your neutral tilt |
 | **SKIP** (smash) | Use your saved calibration and go straight to GO |
@@ -98,7 +99,7 @@ CRYSTAL (spray) · BOOST · ERASE.
 | I / K | Right jet forward / reverse |
 | Arrows | Both jets / differential steer |
 | E | Eject |
-| Space | Skip calibration / restart |
+| Space | Jump (hold to hover) · skip calibration / restart |
 | N / B | Next / previous track (map mode) |
 | R | Force retrack |
 | F | FPS + draw calls |

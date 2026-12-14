@@ -1,6 +1,6 @@
 // NEON RACER — every tunable lives here. Tweak, reload, feel the difference.
 
-export const BUILD = '2026-12-14 · v1.4.1';
+export const BUILD = '2026-12-14 · v1.5';
 
 export const C = {
   // ── World ─────────────────────────────────────────────
@@ -38,6 +38,18 @@ export const C = {
   THRUST_CURVE: 1.5,        // exponent on the ramp past the deadzone
   TRIGGER_THRESHOLD: 0.5,
   CALIBRATE_SECONDS: 3,     // countdown doubles as calibration
+
+  // ── Jump + hover jet ──────────────────────────────────
+  JUMP_SPEED: 9,            // m/s straight up on a tap (~2 m hop, ~0.9 s airtime → ~35 m at full speed)
+  GRAVITY: 20,              // m/s²
+  HOVER_HEIGHT: 2.5,        // m, holding jump hovers about here (well under the 12 m tunnel roof)
+  HOVER_TIME: 1.2,          // s of hover jet per tank
+  HOVER_RECHARGE: 0.8,      // s of hover regained per second on the ground
+  AIR_THRUST_MULT: 0.3,     // jets barely push you around in the air…
+  GRIP_AIR: 0.15,           // 1/s …and there's almost no grip, so you slide
+  AIR_DRAG_MULT: 0.35,      // less drag in the air, so a hop carries you across a gap
+  LAND_KEEP_MIN: 0.75,      // landing sideways keeps this much speed (nose-aligned keeps all)
+  FALL_CRASH_DEPTH: 5,      // m below the ledge before you crash out
 
   // ── Crashes ───────────────────────────────────────────
   GLANCE_ANGLE: 30,         // ° incidence; below = glancing bounce
