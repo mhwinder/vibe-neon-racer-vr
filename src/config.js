@@ -1,6 +1,6 @@
 // NEON RACER — every tunable lives here. Tweak, reload, feel the difference.
 
-export const BUILD = '2026-12-10 · v1.2';
+export const BUILD = '2026-12-14 · v1.2.1';
 
 export const C = {
   // ── World ─────────────────────────────────────────────

@@ -143,11 +143,17 @@ export class HUD {
     this.levers.right.group.position.set(0.2, -0.47, -0.52);
     this.group.add(this.levers.left.group, this.levers.right.group);
 
-    // Eject buttons, one each side.
+    // Eject buttons, one each side, each face (local +Y) aimed at the
+    // player's eyes (the rig origin) with its label kept upright.
     this.ejects = [-1, 1].map((s) => {
       const b = new SmashButton('EJECT', { radius: 0.075, sub: 'SMASH' });
       b.group.position.set(s * 0.44, -0.34, -0.24);
-      b.group.rotation.z = -s * 0.55;
+      const yAx = b.group.position.clone().negate().normalize(); // toward the eyes
+      const up = new THREE.Vector3(0, 1, 0);
+      // Label text reads along local -Z, so -Z = world up flattened onto the face.
+      const zAx = up.addScaledVector(yAx, -up.dot(yAx)).normalize().negate();
+      const xAx = new THREE.Vector3().crossVectors(yAx, zAx);
+      b.group.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xAx, yAx, zAx));
       this.group.add(b.group);
       return b;
     });
