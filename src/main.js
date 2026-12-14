@@ -195,14 +195,15 @@ class Game {
   }
 
   /**
-   * NEXT TRACK: skim the ocean to the next island. Its black cube is swapped
+   * NEXT / PREV TRACK (dir +1 / -1): skim the ocean to the neighbouring island. Its black cube is swapped
    * for the real thing mid-flight, inside the haze, a section per frame.
    */
-  nextTrack() {
+  nextTrack(dir = 1) {
     if (this.mode !== 'map' || this.horizon.count < 2) return;
     this.map.exit();
     Store.setCurrent(toString(this.track));
-    const to = (Store.island + 1) % this.horizon.count;
+    const n = this.horizon.count;
+    const to = (Store.island + dir + n) % n;
     const d = this.horizon.offsetTo(to);
     const p0 = this.rig.position;
     this.audio.eject();

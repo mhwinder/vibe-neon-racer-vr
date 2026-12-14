@@ -145,9 +145,10 @@ export class Palette {
       this.btn('tool:' + id, pad + col * (gw + pad), 86 + row * (bh + 8), gw, bh, label, { on: badges.length > 0, badges });
     });
     let y = 86 + 4 * (bh + 8) + 6;
-    const rw = (w - pad * 3) * 0.55;
-    this.btn('race', pad, y, rw, 60, '▶  RACE', { role: 'crystal', size: 30, on: true });
-    this.btn('next', pad * 2 + rw, y, w - pad * 3 - rw, 60, 'NEXT TRACK ▶', { size: 20 });
+    const rw = 200, sw = (w - pad * 4 - rw) / 2;
+    this.btn('prev', pad, y, sw, 60, '◀ PREV', { size: 20 });
+    this.btn('race', pad * 2 + sw, y, rw, 60, '▶  RACE', { role: 'crystal', size: 30, on: true });
+    this.btn('next', pad * 3 + sw + rw, y, sw, 60, 'NEXT ▶', { size: 20 });
     y += 72;
     const row = (items, hh = 44) => {
       const n = items.length, bw = (w - pad * (n + 1)) / n;

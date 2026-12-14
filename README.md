@@ -78,12 +78,12 @@ is held.
 | **Thumbstick up / down** | Brush size |
 | **Grip the little holo car** and set it down anywhere drivable | Dive in for a practice run. A beam marks the spot on the real track below |
 | **RACE** | Dive to the gate for an official, timed run with a countdown |
-| **NEXT TRACK ▶** | Skim the ocean to the next island in the archipelago (see below) |
+| **NEXT ▶ / ◀ PREV** | Skim the ocean to the next / previous island in the archipelago (see below) |
 
 **The archipelago:** four tracks (NEON CANYON, SUNKEN CIRCUIT, MESA TUNNELS, CRYSTAL FLATS)
 sit on islands in the same ocean, 700 m apart in a ring. The others show as black cubes with
-their names floating above them. NEXT TRACK flies you low over the water through a haze to
-the next one, which loads in mid-flight. Each island remembers its own edits. DEFAULT TRACK
+their names floating above them (the neighbours marked NEXT and PREV). NEXT / PREV fly you low over the water through a haze to
+that island, which loads in mid-flight. Each island remembers its own edits. DEFAULT TRACK
 on the SLOTS page resets just the island you're on.
 
 **Tools:** MOVE (control points, tangent handles, width handles, the gate by its pillar,
@@ -99,7 +99,7 @@ CRYSTAL (spray) · BOOST · ERASE.
 | Arrows | Both jets / differential steer |
 | E | Eject |
 | Space | Skip calibration / restart |
-| N | Next track (map mode) |
+| N / B | Next / previous track (map mode) |
 | R | Force retrack |
 | F | FPS + draw calls |
 | H | Hide the help line |

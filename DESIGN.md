@@ -532,6 +532,7 @@ Where the build differs from the spec above, or fills in details the spec left o
   - At the halfway point, inside the haze, the island behind becomes a cube and the island ahead is built one world section per frame, then replaces its cube.
   - On arrival everything shifts back so the new island is at the origin, and the tabletop pops back in.
   - The ocean's `uShift` uniform keeps its pattern continuous through the swap.
+- **◀ PREV** (palette, or B on desktop) flies the other way round the ring. The neighbour cubes are labelled NEXT TRACK ▶ and ◀ PREV TRACK.
 - **Storage:** each island keeps its own track (`nr.current` for island 0, `nr.island.N` for the others). The live island is saved in settings. Undo history resets when you arrive. DEFAULT TRACK resets just the island you're on.
 
 ### v1.3 changes (2026-12-14): horizon

@@ -363,7 +363,9 @@ export class Horizon {
     this.names = names;
     this.cubes.forEach((c, k) => {
       const next = (this.active + 1) % this.count === k;
-      drawLabel(c.label, names[k] || `TRACK ${k + 1}`, next ? 'NEXT TRACK ▶' : `TRACK ${k + 1} / ${this.count}`);
+      const prev = (this.active - 1 + this.count) % this.count === k;
+      const sub = next && prev ? '◀ PREV · NEXT ▶' : next ? 'NEXT TRACK ▶' : prev ? '◀ PREV TRACK' : `TRACK ${k + 1} / ${this.count}`;
+      drawLabel(c.label, names[k] || `TRACK ${k + 1}`, sub);
     });
   }
 
