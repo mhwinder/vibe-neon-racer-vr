@@ -4,7 +4,7 @@
 import { C } from './config.js';
 import { LOW, MID, HIGH, N, cellCenterX, cellCenterZ, tierAt, resampleTiers } from './tiers.js';
 import { TrackPath } from './spline.js';
-import { mulberry32, bytesToB64, b64ToBytes, hashString, lerp } from './util.js';
+import { mulberry32, bytesToB64, b64ToBytes, hashString, lerp, hexToHsl } from './util.js';
 
 export const LOW_STYLES = ['ocean', 'spikes'];
 export const HIGH_STYLES = ['spires', 'ledges'];
@@ -22,8 +22,9 @@ export function autoHandles(points, k = 1 / 5) {
 
 // ── Default tracks ──────────────────────────────────────────────────
 // One per island in the archipelago (see horizon.js). Each is a tier painter,
-// a loop of [x, z, width] points and a few boost positions. The border
-// cliffs are added for every track.
+// a loop of [x, z, width] points, a few boost positions and a palette (holo =
+// track + UI, crystal = crystals + accents, fog = sky, ocean and haze). The
+// border cliffs are added for every track.
 
 const circle = (x, z, cx, cz, r) => Math.hypot(x - cx, z - cz) < r;
 const band = (x, z, a, b, c, half) => Math.abs(a * x + b * z + c) / Math.hypot(a, b) < half;
@@ -31,6 +32,7 @@ const band = (x, z, a, b, c, half) => Math.abs(a * x + b * z + c) / Math.hypot(a
 export const DEFAULT_TRACKS = [
   {
     name: 'NEON CANYON', lowStyle: 'ocean', highStyle: 'spires', seed: 1337, crystals: 90,
+    colors: { holo: '#FF8A1F', crystal: '#22F0FF', fog: '#B0107A' },   // sunset orange, cyan, hot pink
     tier(x, z) {
       let t = MID;
       if (Math.abs(x + 10 + 0.3 * z) / 1.044 < 13) t = LOW;                  // canyon
@@ -51,6 +53,7 @@ export const DEFAULT_TRACKS = [
   {
     // A bridge circuit flung across open cyber ocean, with a few landing pads.
     name: 'SUNKEN CIRCUIT', lowStyle: 'ocean', highStyle: 'spires', seed: 4242, crystals: 40,
+    colors: { holo: '#3DFFB0', crystal: '#6E8BFF', fog: '#0A46B4' },   // mint, periwinkle, deep-sea blue
     tier(x, z) {
       let t = LOW;
       if (circle(x, z, -78, 82, 24)) t = MID;   // start pad
@@ -71,6 +74,7 @@ export const DEFAULT_TRACKS = [
   {
     // Three great mesas, each bored through by a tunnel, and a spiked trench.
     name: 'MESA TUNNELS', lowStyle: 'spikes', highStyle: 'ledges', seed: 777, crystals: 70,
+    colors: { holo: '#FFD23F', crystal: '#FF4D2E', fog: '#6A1FB0' },   // desert gold, ember red, dusk violet
     tier(x, z) {
       let t = MID;
       if (band(x, z, 1, -1, -20, 9) && Math.abs(x + z) < 120) t = LOW;   // diagonal trench
@@ -89,6 +93,7 @@ export const DEFAULT_TRACKS = [
   {
     // Wide-open flats for flat-out zig-zags through crystal fields.
     name: 'CRYSTAL FLATS', lowStyle: 'ocean', highStyle: 'spires', seed: 9001, crystals: 160,
+    colors: { holo: '#FF2E88', crystal: '#B8FF3A', fog: '#11946E' },   // hot pink, acid lime, emerald
     tier(x, z) {
       let t = MID;
       if (circle(x, z, -2, 52, 15)) t = LOW;
@@ -107,9 +112,16 @@ export const DEFAULT_TRACKS = [
   },
 ];
 
+const defFor = (index) => { const n = DEFAULT_TRACKS.length; return DEFAULT_TRACKS[((index % n) + n) % n]; };
+
+/** An island's default palette as { holo, crystal, fog } of { h, s, l }. */
+export function defaultPalette(index = 0) {
+  const c = defFor(index).colors;
+  return { holo: hexToHsl(c.holo), crystal: hexToHsl(c.crystal), fog: hexToHsl(c.fog) };
+}
+
 export function createDefaultTrack(index = 0) {
-  const n = DEFAULT_TRACKS.length;
-  const def = DEFAULT_TRACKS[((index % n) + n) % n];
+  const def = defFor(index);
   const tiers = new Uint8Array(N * N);
   for (let iz = 0; iz < N; iz++) {
     for (let ix = 0; ix < N; ix++) {
@@ -132,6 +144,7 @@ export function createDefaultTrack(index = 0) {
     gateS: 0,
     crystals: [],
     boosts: def.boosts.map((s) => ({ s })),
+    colors: defaultPalette(index),
   };
 
   // Scatter crystals: loose field + clusters hugging the track + a few on it.
@@ -194,8 +207,11 @@ export function serialize(track) {
     gate: { s: r4(track.gateS) },
     crystals: track.crystals.map((c) => ({ x: r2(c.x), z: r2(c.z), yaw: r2(c.yaw), tilt: r2(c.tilt), scale: r2(c.scale) })),
     boosts: track.boosts.map((b) => ({ s: r4(b.s) })),
+    colors: track.colors ? Object.fromEntries(Object.entries(track.colors).map(([r, c]) => [r, { h: r4(c.h), s: r4(c.s), l: r4(c.l) }])) : undefined,
   };
 }
+
+const validPalette = (p) => p && ['holo', 'crystal', 'fog'].every((r) => p[r] && ['h', 's', 'l'].every((k) => Number.isFinite(p[r][k])));
 
 export function deserialize(obj) {
   if (!obj || obj.v !== 1) throw new Error('Unknown track version');
@@ -211,6 +227,7 @@ export function deserialize(obj) {
     gateS: obj.gate ? obj.gate.s : 0,
     crystals: (obj.crystals || []).map((c) => ({ ...c })),
     boosts: (obj.boosts || []).map((b) => ({ s: b.s })),
+    colors: validPalette(obj.colors) ? obj.colors : null, // older saves have none: the island's palette fills in
   };
 }
 
@@ -222,6 +239,7 @@ export const cloneTrack = (track) => fromString(toString(track));
 export function courseHash(track) {
   const o = serialize(track);
   delete o.name;
+  delete o.colors; // recolouring a track keeps its records
   return hashString(JSON.stringify(o));
 }
 

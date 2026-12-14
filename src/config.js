@@ -1,6 +1,6 @@
 // NEON RACER — every tunable lives here. Tweak, reload, feel the difference.
 
-export const BUILD = '2026-12-14 · v1.5';
+export const BUILD = '2026-12-14 · v1.6';
 
 export const C = {
   // ── World ─────────────────────────────────────────────
@@ -108,6 +108,6 @@ export const C = {
   // ── XR ────────────────────────────────────────────────
   TARGET_FRAMERATE: 72,     // 72 is safe; try 90 once things run smooth
 
-  // ── Colours (defaults; the COLORS page sliders override) ─
+  // ── Colours (start-up fallback; each track carries its own palette, see DEFAULT_TRACKS) ─
   COLORS: { holo: '#FF8A1F', crystal: '#22F0FF', fog: '#B0107A' },
 };

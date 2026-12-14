@@ -1,10 +1,12 @@
 // Three colour roles drive the whole look: holo, crystal, fog.
-// Materials and uniforms bind to a role with a brightness factor, and the
-// COLORS page sliders (hue / saturation / lightness) update them live.
+// Materials and uniforms bind to a role with a brightness factor. Each track
+// carries its own palette ({ holo, crystal, fog } of { h, s, l }); the COLORS
+// page sliders edit the live one, and NEXT / PREV blend between islands.
 
 import * as THREE from 'three';
 import { C } from './config.js';
 import { Store } from './storage.js';
+import { lerpHsl } from './util.js';
 
 export const ROLES = ['holo', 'crystal', 'fog'];
 
@@ -29,22 +31,28 @@ class ColorSystem {
   }
 
   load() {
-    const saved = Store.getSettings().colors;
-    const d = this.defaults();
-    for (const r of ROLES) this.hsl[r] = saved && saved[r] ? { ...saved[r] } : d[r];
-    this.recompute();
-  }
-
-  reset() {
     this.hsl = this.defaults();
     this.recompute();
-    this.save();
   }
 
-  save() {
-    const s = Store.getSettings();
-    s.colors = this.hsl;
-    Store.setSettings(s);
+  /** Colours saved by older builds (one global set). Island 0 inherits them. */
+  legacy() {
+    const saved = Store.getSettings().colors;
+    return saved && ROLES.every((r) => saved[r]) ? clonePalette(saved) : null;
+  }
+
+  /** Copy of the live palette. */
+  snapshot() { return clonePalette(this.hsl); }
+
+  setPalette(pal) {
+    this.hsl = clonePalette(pal);
+    this.recompute();
+  }
+
+  /** Live palette = a blended toward b by t (0..1). */
+  blend(a, b, t) {
+    for (const r of ROLES) this.hsl[r] = lerpHsl(a[r], b[r], t);
+    this.recompute();
   }
 
   recompute() {
@@ -100,6 +108,22 @@ class ColorSystem {
     if (!this.pulsing) return;
     for (const b of this.pulsing) b.colorObj.copy(this.base[b.role]).multiplyScalar(b.k * (1 + b.pulse * level));
   }
+}
+
+export const clonePalette = (p) => Object.fromEntries(ROLES.map((r) => [r, { h: p[r].h, s: p[r].s, l: p[r].l }]));
+
+/** A palette role as a linear THREE.Color × k, without touching the live colours. */
+export function paletteColor(pal, role, k = 1) {
+  const { h, s, l } = pal[role];
+  return new THREE.Color().setHSL(h, s, l, THREE.SRGBColorSpace).multiplyScalar(k);
+}
+
+/** A palette role as a CSS string × k. */
+export function paletteCss(pal, role, k = 1) {
+  const c = paletteColor(pal, role, k), o = { r: 0, g: 0, b: 0 };
+  c.getRGB(o, THREE.SRGBColorSpace);
+  const q = (v) => Math.round(Math.max(0, Math.min(1, v)) * 255);
+  return `rgb(${q(o.r)},${q(o.g)},${q(o.b)})`;
 }
 
 export const Colors = new ColorSystem();

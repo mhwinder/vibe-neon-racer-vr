@@ -291,7 +291,7 @@ export class MapMode {
       case 'fps': g.showFps = !g.showFps; this.dirtyPalettes(); break;
       case 'edges': g.setSmoothEdges(!isSmooth()); this.dirtyPalettes(); break;
       case 'default': this.replaceTrack(createDefaultTrack(Store.island)); break;
-      case 'colreset': Colors.reset(); this.dirtyPalettes(); break;
+      case 'colreset': g.resetColors(); this.dirtyPalettes(); break;
       case 'laps': break;
       default: break;
     }
@@ -300,6 +300,11 @@ export class MapMode {
   sliderSet(id, v) {
     const [, role, key] = id.split(':');
     Colors.set(role, key, v);
+    // The palette belongs to this track: save it with it (shortly, not every slider tick).
+    this.track.colors = Colors.snapshot();
+    clearTimeout(this.colorSave);
+    const t = this.track;
+    this.colorSave = setTimeout(() => { if (this.g.track === t) Store.setCurrent(toString(t)); }, 300);
     this.dirtyPalettes();
   }
 

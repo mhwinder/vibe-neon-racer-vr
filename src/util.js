@@ -20,6 +20,26 @@ export const angleDiff = (a, b) => {
   return d;
 };
 
+/** '#rrggbb' → { h, s, l } (0..1, sRGB), the same numbers the COLORS sliders use. */
+export function hexToHsl(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2;
+  if (max === min) return { h: 0, s: 0, l };
+  const d = max - min;
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  const h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return { h: h / 6, s, l };
+}
+
+/** Blend two { h, s, l } colours, hue the short way round. */
+export function lerpHsl(a, b, t) {
+  let dh = b.h - a.h;
+  if (dh > 0.5) dh -= 1;
+  if (dh < -0.5) dh += 1;
+  return { h: wrap01(a.h + dh * t), s: lerp(a.s, b.s, t), l: lerp(a.l, b.l, t) };
+}
+
 export const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 export const easeInCubic = (t) => t * t * t;
 export const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);

@@ -87,6 +87,13 @@ their names floating above them (the neighbours marked NEXT and PREV). NEXT / PR
 that island, which loads in mid-flight. Each island remembers its own edits. DEFAULT TRACK
 on the SLOTS page resets just the island you're on.
 
+**Island colours:** each track has its own palette: NEON CANYON is sunset orange, cyan and hot pink;
+SUNKEN CIRCUIT is mint, periwinkle and deep-sea blue; MESA TUNNELS is desert gold, ember red and dusk violet;
+CRYSTAL FLATS is hot pink, acid lime and emerald. The sky, ocean, haze, pillars and track all blend from
+one palette to the next while you fly between islands, and each cube's edges and label show that island's
+colours. The COLORS page edits the palette of the track you're on and saves it with that track (and into a
+slot if you save one). RESET goes back to the island's own palette.
+
 **Tools:** MOVE (control points, tangent handles, width handles, the gate by its pillar,
 crystals, boosts) · POINT (add on the track / delete a point) · PAINT HIGH / LOW / MID ·
 CRYSTAL (spray) · BOOST · ERASE.

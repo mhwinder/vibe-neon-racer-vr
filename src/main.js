@@ -17,7 +17,7 @@ import { HUD } from './hud.js';
 import { Race } from './race.js';
 import { MapMode } from './mapmode.js';
 import { CanvasPanel, text, MONO } from './ui3d.js';
-import { createDefaultTrack, fromString, toString, DEFAULT_TRACKS } from './trackdata.js';
+import { createDefaultTrack, fromString, toString, DEFAULT_TRACKS, defaultPalette } from './trackdata.js';
 import { setSmooth, isSmooth } from './tiers.js';
 import { lerp, angleDiff, easeInOutCubic, easeInCubic, easeOutBack, smoothstep, headingFromDir, clamp } from './util.js';
 
@@ -56,10 +56,11 @@ class Game {
     this.world = new World();
     this.scene.add(this.world.full);
     this.horizon = new Horizon(DEFAULT_TRACKS.length, Store.island);
-    this.horizon.setNames(this.islandNames());
     this.scene.add(this.horizon.group);
     this.track = this.loadTrack();
+    Colors.setPalette(this.track.colors);
     this.world.setTrack(this.track);
+    this.horizon.setIslands(this.islandInfo());
 
     this.input = new Input(this.renderer, this.rig, canvas);
     this.audio = new Audio();
@@ -107,27 +108,44 @@ class Game {
 
   get xrActive() { return this.renderer.xr.isPresenting; }
 
-  loadTrack() {
-    const raw = Store.getCurrent();
+  /** Island `k`'s saved track (or its default), always with a palette. */
+  loadTrack(k = Store.island) {
+    let t = null;
+    const raw = Store.getIsland(k);
     if (raw) {
-      try { return fromString(raw); } catch (e) { console.warn('Saved track unreadable, using default', e); }
+      try { t = fromString(raw); } catch (e) { console.warn('Saved track unreadable, using default', e); }
     }
-    return createDefaultTrack(Store.island);
+    if (!t) t = createDefaultTrack(k);
+    return this.withPalette(t, k);
   }
 
-  /** Each island's track name, from its save or its default. */
-  islandNames() {
+  /** Tracks saved before palettes get their island's (island 0 keeps any old global colours). */
+  withPalette(t, k = Store.island) {
+    if (!t.colors) t.colors = (k === 0 && Colors.legacy()) || defaultPalette(k);
+    return t;
+  }
+
+  /** Each island's name + palette, for the cubes and labels. */
+  islandInfo() {
     return DEFAULT_TRACKS.map((def, k) => {
-      if (k === Store.island && this.track) return this.track.name;
-      try { const raw = Store.getIsland(k); if (raw) return JSON.parse(raw).name || def.name; } catch (e) { /* fall through */ }
-      return def.name;
+      const t = k === Store.island && this.track ? this.track : this.loadTrack(k);
+      return { name: t.name || def.name, colors: t.colors };
     });
   }
 
   setTrack(t) {
-    this.track = t;
-    this.world.setTrack(t);
-    this.horizon.setNames(this.islandNames());
+    this.track = this.withPalette(t);
+    Colors.setPalette(this.track.colors);
+    this.world.setTrack(this.track);
+    this.horizon.setIslands(this.islandInfo());
+  }
+
+  /** COLORS page RESET: back to this island's own palette. */
+  resetColors() {
+    this.track.colors = defaultPalette(Store.island);
+    Colors.setPalette(this.track.colors);
+    Store.setCurrent(toString(this.track));
+    this.horizon.setIslands(this.islandInfo());
   }
 
   saveSettings() {
@@ -209,9 +227,11 @@ class Game {
     this.audio.eject();
     for (const h of this.input.hands) h.pulse(0.9, 200, true);
     this.fx.sparks.burst(p0.x, p0.y - 1, p0.z, 60, 'crystal', 12, 1.2, 3);
+    const next = this.loadTrack(to);
     this.trans = {
       kind: 'travel', t: 0, to, d, from: p0.clone(), fromYaw: this.rig.rotation.y,
       yaw: headingFromDir(d.x / d.length(), d.z / d.length()), swapped: false, revealed: false,
+      next, palFrom: Colors.snapshot(), palTo: next.colors,
     };
     this.mode = 'travel';
     this.applyWorldVisibility();
@@ -225,11 +245,13 @@ class Game {
     this.rig.rotation.y = T.fromYaw + angleDiff(T.fromYaw, T.yaw) * smoothstep(0, 0.35, k);
     this.scene.fog.density = lerp(C.MAP_FOG_DENSITY, C.TRAVEL_FOG_DENSITY, smoothstep(0.35, 1, mid));
     this.lasersFade = 1 - smoothstep(0, 0.3, mid);
+    // The whole world's colours (sky, ocean, haze, pillars, track) drift to the next island's.
+    Colors.blend(T.palFrom, T.palTo, smoothstep(0.1, 0.9, k));
     if (k >= 0.5 && !T.swapped) {
       // Deep in the haze: the island behind becomes a cube, the one ahead starts building.
       T.swapped = true;
       Store.island = T.to;
-      this.track = this.loadTrack();
+      this.track = T.next;
       this.world.track = this.track;
       this.world.markDirty('all');
       this.world.full.visible = false;
@@ -255,7 +277,8 @@ class Game {
       this.map.enter();
       this.map.setAppear(0);
       this.popIn = 0;
-      this.horizon.setNames(this.islandNames());
+      Colors.setPalette(this.track.colors);
+      this.horizon.setIslands(this.islandInfo());
       this.applyWorldVisibility();
       this.audio.dive();
       for (const h of this.input.hands) h.pulse(0.6, 120, true);

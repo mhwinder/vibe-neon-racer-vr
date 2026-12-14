@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import { C } from './config.js';
-import { Colors } from './colors.js';
+import { Colors, paletteColor, paletteCss } from './colors.js';
 import { Mats, Shared, FX } from './materials.js';
 import { mulberry32 } from './util.js';
 
@@ -292,20 +292,21 @@ function makeLabel() {
   return { sprite, canvas, tex, key: '' };
 }
 
-function drawLabel(L, title, sub) {
-  const key = title + '|' + sub + '|' + Colors.version;
+/** Drawn in the island's own palette, so each cube previews its colours. */
+function drawLabel(L, title, sub, pal) {
+  const key = title + '|' + sub + '|' + JSON.stringify(pal);
   if (L.key === key) return;
   L.key = key;
   const g = L.canvas.getContext('2d'), w = L.canvas.width, h = L.canvas.height;
   g.clearRect(0, 0, w, h);
   g.textAlign = 'center'; g.textBaseline = 'middle';
   g.font = '700 96px "Segoe UI", Arial, sans-serif';
-  g.shadowColor = Colors.css('crystal', 1.2); g.shadowBlur = 24;
-  g.fillStyle = Colors.css('crystal', 1.4);
+  g.shadowColor = paletteCss(pal, 'crystal', 1.2); g.shadowBlur = 24;
+  g.fillStyle = paletteCss(pal, 'crystal', 1.4);
   g.fillText(title, w / 2, h * 0.38);
   g.font = '600 52px "Segoe UI", Arial, sans-serif';
-  g.shadowColor = Colors.css('holo', 1.2);
-  g.fillStyle = Colors.css('holo', 1.3);
+  g.shadowColor = paletteCss(pal, 'holo', 1.2);
+  g.fillStyle = paletteCss(pal, 'holo', 1.3);
   g.fillText(sub, w / 2, h * 0.8);
   L.tex.needsUpdate = true;
 }
@@ -337,17 +338,17 @@ export class Horizon {
     const box = new THREE.BoxGeometry(C.MAP_SIZE, yHi - yLo, C.MAP_SIZE).translate(0, (yHi + yLo) / 2, 0);
     const edges = new THREE.EdgesGeometry(box);
     const cubeMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
-    const edgeMat = Colors.bindMat(new THREE.LineBasicMaterial({}), 'crystal', 1.4);
     this.cubes = this.islands.map((p) => {
       const g = new THREE.Group();
       g.position.copy(p);
+      const edgeMat = new THREE.LineBasicMaterial({}); // the island's own crystal colour
       g.add(new THREE.Mesh(box, cubeMat), new THREE.LineSegments(edges, edgeMat));
       const label = makeLabel();
       g.add(label.sprite);
       this.hood.add(g);
-      return { group: g, label };
+      return { group: g, label, edgeMat };
     });
-    this.names = [];
+    this.info = [];
     this.place();
   }
 
@@ -359,13 +360,16 @@ export class Horizon {
     this.cubes.forEach((c, k) => { c.group.visible = k !== this.active; });
   }
 
-  setNames(names) {
-    this.names = names;
+  /** info[k] = { name, colors } for every island. */
+  setIslands(info) {
+    this.info = info;
     this.cubes.forEach((c, k) => {
       const next = (this.active + 1) % this.count === k;
       const prev = (this.active - 1 + this.count) % this.count === k;
       const sub = next && prev ? '◀ PREV · NEXT ▶' : next ? 'NEXT TRACK ▶' : prev ? '◀ PREV TRACK' : `TRACK ${k + 1} / ${this.count}`;
-      drawLabel(c.label, names[k] || `TRACK ${k + 1}`, sub);
+      const it = info[k];
+      drawLabel(c.label, it.name || `TRACK ${k + 1}`, sub, it.colors);
+      c.edgeMat.color.copy(paletteColor(it.colors, 'crystal', 1.4));
     });
   }
 
@@ -377,7 +381,7 @@ export class Horizon {
     Mats.ocean.uniforms.uShift.value.x += d.x;
     Mats.ocean.uniforms.uShift.value.y += d.z;
     this.cubes[from].group.visible = true;
-    this.setNames(this.names);
+    this.setIslands(this.info);
   }
 
   /** The new island is built: drop its cube. */
@@ -394,6 +398,5 @@ export class Horizon {
   /** Pillars never fog thicker than PILLAR_FOG_DENSITY, so they loom through the race haze. */
   update(sceneFogDensity) {
     this.pillarMat.uniforms.uFogDensity.value = Math.min(sceneFogDensity, C.PILLAR_FOG_DENSITY);
-    if (this.labelVersion !== Colors.version && this.names.length) { this.labelVersion = Colors.version; this.setNames(this.names); }
   }
 }

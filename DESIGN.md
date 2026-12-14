@@ -519,6 +519,19 @@ Where the build differs from the spec above, or fills in details the spec left o
   - On desktop, hovering the icon opens it, and moving the pointer off the panel closes it.
 - **Painting rebuilds the world at most every 0.3 s mid-stroke** (otherwise every 0.09 s).
 
+### v1.6 changes (2026-12-14): island palettes
+
+- **Each track carries a palette** (`colors` in the track JSON: holo / crystal / fog as h, s, l). The defaults live in `DEFAULT_TRACKS`:
+  - NEON CANYON: sunset orange, cyan, hot pink (the original)
+  - SUNKEN CIRCUIT: mint, periwinkle, deep-sea blue
+  - MESA TUNNELS: desert gold, ember red, dusk violet
+  - CRYSTAL FLATS: hot pink, acid lime, emerald
+- Tracks saved without a palette get their island's. Island 0 inherits any colours saved globally by older builds.
+- Palettes aren't part of the course hash, so recolouring a track keeps its records and ghost.
+- **During NEXT / PREV the live palette blends** (HSL, with hue taking the short way round) from the old island's palette to the new one's, between 10% and 90% of the trip. Every bound material follows: sky, sun, fog, ocean, pillars, track and UI.
+- **Cubes preview their island:** each cube's edges and floating label use that island's own palette.
+- **COLORS page:** the sliders edit the current track's palette, which is saved with the track 0.3 s after the last change (before this, slider changes weren't saved at all). RESET restores the island's default palette.
+
 ### v1.5 changes (2026-12-14): jump, hover and falling
 
 - **Jump:** A / X on either controller (Space on desktop). A tap pops you up at `JUMP_SPEED`, about a 2 m hop with ~0.9 s of airtime, which is about 35 m at full speed. That's enough to clear the canyon.
