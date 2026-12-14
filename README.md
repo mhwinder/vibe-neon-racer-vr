@@ -78,6 +78,13 @@ is held.
 | **Thumbstick up / down** | Brush size |
 | **Grip the little holo car** and set it down anywhere drivable | Dive in for a practice run. A beam marks the spot on the real track below |
 | **RACE** | Dive to the gate for an official, timed run with a countdown |
+| **NEXT TRACK ▶** | Skim the ocean to the next island in the archipelago (see below) |
+
+**The archipelago:** four tracks (NEON CANYON, SUNKEN CIRCUIT, MESA TUNNELS, CRYSTAL FLATS)
+sit on islands in the same ocean, 700 m apart in a ring. The others show as black cubes with
+their names floating above them. NEXT TRACK flies you low over the water through a haze to
+the next one, which loads in mid-flight. Each island remembers its own edits. DEFAULT TRACK
+on the SLOTS page resets just the island you're on.
 
 **Tools:** MOVE (control points, tangent handles, width handles, the gate by its pillar,
 crystals, boosts) · POINT (add on the track / delete a point) · PAINT HIGH / LOW / MID ·
@@ -92,6 +99,7 @@ CRYSTAL (spray) · BOOST · ERASE.
 | Arrows | Both jets / differential steer |
 | E | Eject |
 | Space | Skip calibration / restart |
+| N | Next track (map mode) |
 | R | Force retrack |
 | F | FPS + draw calls |
 | H | Hide the help line |
@@ -180,7 +188,7 @@ src/
   world.js            builds the full-scale world + the shared-geometry tabletop copy
   spline.js           closed Bézier track sampling, effective widths, progress search
   mask.js             drivable mask (track / offroad / wall / drop)
-  trackdata.js        track data, default track, (de)serialization, point insert/delete
+  trackdata.js        track data, the default tracks, (de)serialization, point insert/delete
   mapmode.js          tabletop model, tools, grabbing, drop-in car, undo/redo
   palette.js          the two palettes (MAIN / SLOTS / COLORS pages)
   hud.js              cockpit outline, flames, HUD panel, tilt levers, EJECT buttons
@@ -188,7 +196,7 @@ src/
   ui3d.js             canvas-texture panels + smashable holo buttons
   fx.js               sparks, energy barriers, speed dust, tunnelling fade
   sky.js              synthwave sky, neon sun, stars
-  horizon.js          far ocean out to the horizon (LOD ring mesh) + giant neon pillars
+  horizon.js          far ocean (LOD ring mesh), giant neon pillars, the archipelago's island cubes
   audio.js            procedural sound + a tiny synthwave groove
   materials.js        shared textures, materials, shaders
   colors.js           colour roles + live slider binding

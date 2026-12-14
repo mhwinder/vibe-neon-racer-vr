@@ -273,6 +273,7 @@ export class MapMode {
     const edit = (fn) => { this.beginEdit(); fn(); this.commitEdit(); this.dirtyPalettes(); };
     switch (id) {
       case 'race': g.dive({ mode: 'race' }); break;
+      case 'next': g.nextTrack(); break;
       case 'undo': this.undo(); break;
       case 'redo': this.redo(); break;
       case 'slots': pal.page = 'slots'; pal.dirty = true; break;
@@ -288,7 +289,7 @@ export class MapMode {
       case 'calib': Store.clearCalibration(); g.audio.lap(); break;
       case 'fps': g.showFps = !g.showFps; this.dirtyPalettes(); break;
       case 'edges': g.setSmoothEdges(!isSmooth()); this.dirtyPalettes(); break;
-      case 'default': this.replaceTrack(createDefaultTrack()); break;
+      case 'default': this.replaceTrack(createDefaultTrack(Store.island)); break;
       case 'colreset': Colors.reset(); this.dirtyPalettes(); break;
       case 'laps': break;
       default: break;
@@ -311,6 +312,7 @@ export class MapMode {
 
     // Keyboard shortcuts (desktop).
     if (inp.hit('Enter')) g.dive({ mode: 'race' });
+    if (inp.hit('KeyN')) { g.nextTrack(); return; }
     if ((inp.key('ControlLeft') || inp.key('ControlRight') || inp.key('MetaLeft')) && inp.hit('KeyZ')) this.undo();
     if ((inp.key('ControlLeft') || inp.key('ControlRight') || inp.key('MetaLeft')) && inp.hit('KeyY')) this.redo();
     const keyTools = ['move', 'point', 'high', 'low', 'mid', 'crystal', 'boost', 'erase'];

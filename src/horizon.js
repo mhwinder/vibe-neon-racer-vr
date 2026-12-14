@@ -1,6 +1,7 @@
 // Horizon: the cyber ocean carried out past the map edge to beyond the fog,
-// plus a scatter of giant neon pillars jutting out of it. Lives in world space
-// around the full-scale map only (never on the tabletop model).
+// giant neon pillars jutting out of it, and the archipelago of other tracks
+// (black cubes until you fly to one). Lives in world space around the
+// full-scale map only (never on the tabletop model).
 
 import * as THREE from 'three';
 import { C } from './config.js';
@@ -199,22 +200,31 @@ class PillarBuilder {
 
 const ROLES = { crystal: [1, 0, 0], holo: [0, 1, 0], pink: [0, 0, 1] };
 
-function buildPillars() {
+/** Pillars around the archipelago (ring centre = origin), kept clear of every island. */
+function buildPillars(islands) {
   const rng = mulberry32(0xC0FFEE);
   const pb = new PillarBuilder();
   const n = C.PILLAR_COUNT;
   const baseY = C.LOW_Y - 20; // sunk well below the swell
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
   const roleCycle = ['crystal', 'pink', 'crystal', 'holo', 'pink'];
+  const placed = [];
+  const clear = (x, z) => islands.every((p) => Math.hypot(x - p.x, z - p.z) > 300)
+    && placed.every((p) => Math.hypot(x - p.x, z - p.z) > 120);
   for (let i = 0; i < n; i++) {
-    // Spread around the compass with jitter. Pillar 0 stands where the sun sets (-Z).
-    const ang = i === 0 ? -Math.PI / 2 - 0.12 : (i / n) * Math.PI * 2 + (rng() - 0.5) * (Math.PI * 2 / n) * 0.9;
-    const dist = i === 0 ? 1050 : 420 + Math.pow(rng(), 0.8) * 1250;
+    // Pillar 0 is a giant in the middle of the ring; the rest spread around it.
+    let x = 0, z = 0;
+    for (let tries = 0; i > 0 && tries < 200; tries++) {
+      const ang = (i / n) * Math.PI * 2 + (rng() - 0.5) * (Math.PI * 2 / n) * 0.9;
+      const dist = 200 + Math.pow(rng(), 0.8) * 1500;
+      x = Math.cos(ang) * dist; z = Math.sin(ang) * dist;
+      if (clear(x, z)) break;
+    }
+    placed.push({ x, z });
     const giant = rng() < 0.2;
-    const h = (giant ? 260 + rng() * 200 : 70 + Math.pow(rng(), 1.4) * 200) + (i === 0 ? 120 : 0);
+    const h = (giant ? 260 + rng() * 200 : 70 + Math.pow(rng(), 1.4) * 200) + (i === 0 ? 220 : 0);
     const r0 = Math.min(60, Math.max(12, h * (0.1 + rng() * 0.08)));
-    const lean = rng() < 0.3 ? 0.35 + rng() * 0.35 : rng() * 0.22; // a few jut hard
-    const x = Math.cos(ang) * dist, z = Math.sin(ang) * dist;
+    const lean = i === 0 ? 0.08 : rng() < 0.3 ? 0.35 + rng() * 0.35 : rng() * 0.22; // a few jut hard
     e.set(Math.cos(rng() * 6.28) * lean, rng() * 6.28, Math.sin(rng() * 6.28) * lean);
     m.compose(new THREE.Vector3(x, baseY, z), q.setFromEuler(e), new THREE.Vector3(1, 1, 1));
     const seed = rng();
@@ -255,22 +265,133 @@ function makePillarMaterial() {
   return m;
 }
 
+// ── Islands ───────────────────────────────────────────────────────────
+// Every default track is an island on a ring ISLAND_SPACING apart (neighbour to
+// neighbour). Only the live island is real; the rest are black cubes with neon
+// edges and a floating name. The live island always sits at the world origin:
+// the "hood" (cubes + pillars) is offset so that it does.
+
+function islandPositions(n) {
+  if (n < 2) return [new THREE.Vector3()];
+  const R = C.ISLAND_SPACING / (2 * Math.sin(Math.PI / n));
+  return Array.from({ length: n }, (_, k) => {
+    const a = Math.PI / 2 + (k / n) * Math.PI * 2;
+    return new THREE.Vector3(Math.cos(a) * R, 0, Math.sin(a) * R);
+  });
+}
+
+function makeLabel() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024; canvas.height = 256;
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false }));
+  sprite.scale.set(240, 60, 1);
+  sprite.position.y = C.HIGH_Y + 70;
+  sprite.renderOrder = 8;
+  return { sprite, canvas, tex, key: '' };
+}
+
+function drawLabel(L, title, sub) {
+  const key = title + '|' + sub + '|' + Colors.version;
+  if (L.key === key) return;
+  L.key = key;
+  const g = L.canvas.getContext('2d'), w = L.canvas.width, h = L.canvas.height;
+  g.clearRect(0, 0, w, h);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '700 96px "Segoe UI", Arial, sans-serif';
+  g.shadowColor = Colors.css('crystal', 1.2); g.shadowBlur = 24;
+  g.fillStyle = Colors.css('crystal', 1.4);
+  g.fillText(title, w / 2, h * 0.38);
+  g.font = '600 52px "Segoe UI", Arial, sans-serif';
+  g.shadowColor = Colors.css('holo', 1.2);
+  g.fillStyle = Colors.css('holo', 1.3);
+  g.fillText(sub, w / 2, h * 0.8);
+  L.tex.needsUpdate = true;
+}
+
 export class Horizon {
-  constructor() {
+  constructor(count, active) {
     this.group = new THREE.Group();
     this.group.name = 'horizon';
+    this.count = count;
+    this.active = active;
+    this.islands = islandPositions(count);
+    // The far ocean (and the live island) sit at `oceanAt`; it only differs
+    // from the origin mid-trip, between the swap and the recentre.
     this.ocean = new THREE.Mesh(farOceanGeometry(), Mats.ocean);
     this.ocean.position.y = C.LOW_Y + 3; // same level as the inner ocean
     this.ocean.frustumCulled = false;
     this.group.add(this.ocean);
+
+    this.hood = new THREE.Group();
+    this.hood.name = 'archipelago';
+    this.group.add(this.hood);
     this.pillarMat = makePillarMaterial();
-    this.pillars = new THREE.Mesh(buildPillars(), this.pillarMat);
+    this.pillars = new THREE.Mesh(buildPillars(this.islands), this.pillarMat);
     this.pillars.frustumCulled = false;
-    this.group.add(this.pillars);
+    this.hood.add(this.pillars);
+
+    // Black cubes standing in for the islands you're not on.
+    const yLo = C.LOW_Y - 14, yHi = C.HIGH_Y;
+    const box = new THREE.BoxGeometry(C.MAP_SIZE, yHi - yLo, C.MAP_SIZE).translate(0, (yHi + yLo) / 2, 0);
+    const edges = new THREE.EdgesGeometry(box);
+    const cubeMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+    const edgeMat = Colors.bindMat(new THREE.LineBasicMaterial({}), 'crystal', 1.4);
+    this.cubes = this.islands.map((p) => {
+      const g = new THREE.Group();
+      g.position.copy(p);
+      g.add(new THREE.Mesh(box, cubeMat), new THREE.LineSegments(edges, edgeMat));
+      const label = makeLabel();
+      g.add(label.sprite);
+      this.hood.add(g);
+      return { group: g, label };
+    });
+    this.names = [];
+    this.place();
   }
+
+  /** Where island `k` is, relative to the live island (which sits at the origin). */
+  offsetTo(k) { return this.islands[k].clone().sub(this.islands[this.active]); }
+
+  place() {
+    this.hood.position.copy(this.islands[this.active]).negate();
+    this.cubes.forEach((c, k) => { c.group.visible = k !== this.active; });
+  }
+
+  setNames(names) {
+    this.names = names;
+    this.cubes.forEach((c, k) => {
+      const next = (this.active + 1) % this.count === k;
+      drawLabel(c.label, names[k] || `TRACK ${k + 1}`, next ? 'NEXT TRACK ▶' : `TRACK ${k + 1} / ${this.count}`);
+    });
+  }
+
+  /** Mid-trip: the live island hops to `to` (at offset d); the island you left becomes a cube. */
+  swap(to, d) {
+    const from = this.active;
+    this.active = to;
+    this.ocean.position.x = d.x; this.ocean.position.z = d.z;
+    Mats.ocean.uniforms.uShift.value.x += d.x;
+    Mats.ocean.uniforms.uShift.value.y += d.z;
+    this.cubes[from].group.visible = true;
+    this.setNames(this.names);
+  }
+
+  /** The new island is built: drop its cube. */
+  reveal() { this.cubes[this.active].group.visible = false; }
+
+  /** End of trip: shift everything by -d so the live island is back at the origin. */
+  recenter() {
+    this.ocean.position.x = 0; this.ocean.position.z = 0;
+    this.place();
+  }
+
+  showLabels(v) { for (const c of this.cubes) c.label.sprite.visible = v; }
 
   /** Pillars never fog thicker than PILLAR_FOG_DENSITY, so they loom through the race haze. */
   update(sceneFogDensity) {
     this.pillarMat.uniforms.uFogDensity.value = Math.min(sceneFogDensity, C.PILLAR_FOG_DENSITY);
+    if (this.labelVersion !== Colors.version && this.names.length) { this.labelVersion = Colors.version; this.setNames(this.names); }
   }
 }

@@ -17,7 +17,7 @@ import { HUD } from './hud.js';
 import { Race } from './race.js';
 import { MapMode } from './mapmode.js';
 import { CanvasPanel, text, MONO } from './ui3d.js';
-import { createDefaultTrack, fromString, toString } from './trackdata.js';
+import { createDefaultTrack, fromString, toString, DEFAULT_TRACKS } from './trackdata.js';
 import { setSmooth, isSmooth } from './tiers.js';
 import { lerp, angleDiff, easeInOutCubic, easeInCubic, easeOutBack, smoothstep, headingFromDir, clamp } from './util.js';
 
@@ -44,6 +44,7 @@ class Game {
     this.lastNow = performance.now();
 
     const settings = Store.getSettings();
+    Store.island = clamp(settings.island | 0, 0, DEFAULT_TRACKS.length - 1);
     this.skyWorld = settings.skyWorld ?? C.SKY_WORLD;
     setSmooth(settings.smoothEdges ?? C.SMOOTH_EDGES);
     this.showFps = false;
@@ -54,7 +55,8 @@ class Game {
 
     this.world = new World();
     this.scene.add(this.world.full);
-    this.horizon = new Horizon();
+    this.horizon = new Horizon(DEFAULT_TRACKS.length, Store.island);
+    this.horizon.setNames(this.islandNames());
     this.scene.add(this.horizon.group);
     this.track = this.loadTrack();
     this.world.setTrack(this.track);
@@ -94,6 +96,7 @@ class Game {
     this.rig.rotation.y = headingFromDir(f.tx, f.tz);
     this.mode = 'map';
     this.trans = null;
+    this.popIn = 1;
     this.map.enter();
     this.applyWorldVisibility();
 
@@ -109,12 +112,22 @@ class Game {
     if (raw) {
       try { return fromString(raw); } catch (e) { console.warn('Saved track unreadable, using default', e); }
     }
-    return createDefaultTrack();
+    return createDefaultTrack(Store.island);
+  }
+
+  /** Each island's track name, from its save or its default. */
+  islandNames() {
+    return DEFAULT_TRACKS.map((def, k) => {
+      if (k === Store.island && this.track) return this.track.name;
+      try { const raw = Store.getIsland(k); if (raw) return JSON.parse(raw).name || def.name; } catch (e) { /* fall through */ }
+      return def.name;
+    });
   }
 
   setTrack(t) {
     this.track = t;
     this.world.setTrack(t);
+    this.horizon.setNames(this.islandNames());
   }
 
   saveSettings() {
@@ -122,6 +135,7 @@ class Game {
     s.skyWorld = this.skyWorld;
     s.music = this.audio.musicOn;
     s.smoothEdges = isSmooth();
+    s.island = Store.island;
     Store.setSettings(s);
   }
 
@@ -141,6 +155,7 @@ class Game {
   applyWorldVisibility() {
     this.world.full.visible = this.mode !== 'map' || this.skyWorld;
     this.horizon.group.visible = this.world.full.visible;
+    this.horizon.showLabels(this.mode === 'map');
     this.fx.dust.points.visible = this.mode === 'race' || this.mode === 'practice';
   }
 
@@ -179,6 +194,73 @@ class Game {
     this.applyWorldVisibility();
   }
 
+  /**
+   * NEXT TRACK: skim the ocean to the next island. Its black cube is swapped
+   * for the real thing mid-flight, inside the haze, a section per frame.
+   */
+  nextTrack() {
+    if (this.mode !== 'map' || this.horizon.count < 2) return;
+    this.map.exit();
+    Store.setCurrent(toString(this.track));
+    const to = (Store.island + 1) % this.horizon.count;
+    const d = this.horizon.offsetTo(to);
+    const p0 = this.rig.position;
+    this.audio.eject();
+    for (const h of this.input.hands) h.pulse(0.9, 200, true);
+    this.fx.sparks.burst(p0.x, p0.y - 1, p0.z, 60, 'crystal', 12, 1.2, 3);
+    this.trans = {
+      kind: 'travel', t: 0, to, d, from: p0.clone(), fromYaw: this.rig.rotation.y,
+      yaw: headingFromDir(d.x / d.length(), d.z / d.length()), swapped: false, revealed: false,
+    };
+    this.mode = 'travel';
+    this.applyWorldVisibility();
+  }
+
+  updateTravel(T) {
+    const k = clamp(T.t / C.TRAVEL_DURATION, 0, 1), e = easeInOutCubic(k);
+    const mid = smoothstep(0, 1, 1 - Math.abs(2 * k - 1)); // 0 → 1 at halfway → 0
+    const y = lerp(lerp(T.from.y, C.SKY_HEIGHT, k), C.TRAVEL_HEIGHT, Math.pow(mid, 0.6));
+    this.rig.position.set(T.from.x + T.d.x * e, y, T.from.z + T.d.z * e);
+    this.rig.rotation.y = T.fromYaw + angleDiff(T.fromYaw, T.yaw) * smoothstep(0, 0.35, k);
+    this.scene.fog.density = lerp(C.MAP_FOG_DENSITY, C.TRAVEL_FOG_DENSITY, smoothstep(0.35, 1, mid));
+    this.lasersFade = 1 - smoothstep(0, 0.3, mid);
+    if (k >= 0.5 && !T.swapped) {
+      // Deep in the haze: the island behind becomes a cube, the one ahead starts building.
+      T.swapped = true;
+      Store.island = T.to;
+      this.track = this.loadTrack();
+      this.world.track = this.track;
+      this.world.markDirty('all');
+      this.world.full.visible = false;
+      this.world.full.position.copy(T.d);
+      this.lasers.group.position.copy(T.d);
+      this.horizon.swap(T.to, T.d);
+      this.saveSettings();
+      this.audio.whoosh(0);
+    } else if (T.swapped && !T.revealed) {
+      this.world.rebuild(1);
+      if (!this.world.dirty.size) { T.revealed = true; this.world.full.visible = true; this.horizon.reveal(); }
+    }
+    if (k >= 1 && T.revealed) {
+      // Recentre so the new island sits at the origin like every other.
+      this.rig.position.sub(T.d);
+      this.world.full.position.set(0, 0, 0);
+      this.lasers.group.position.set(0, 0, 0);
+      this.horizon.recenter();
+      this.lasersFade = 1;
+      this.trans = null;
+      this.mode = 'map';
+      this.map.undoStack = []; this.map.redoStack = [];
+      this.map.enter();
+      this.map.setAppear(0);
+      this.popIn = 0;
+      this.horizon.setNames(this.islandNames());
+      this.applyWorldVisibility();
+      this.audio.dive();
+      for (const h of this.input.hands) h.pulse(0.6, 120, true);
+    }
+  }
+
   restartRace() {
     this.race.stop();
     const f = this.world.path.frameAt(this.track.gateS - 6 / this.world.path.length);
@@ -189,7 +271,8 @@ class Game {
   updateTransition(dt) {
     const T = this.trans;
     T.t += dt;
-    if (T.kind === 'eject') {
+    if (T.kind === 'travel') this.updateTravel(T);
+    else if (T.kind === 'eject') {
       const k = clamp(T.t / C.EJECT_DURATION, 0, 1);
       this.rig.position.set(T.from.x, lerp(C.EYE_HEIGHT, C.SKY_HEIGHT, easeInOutCubic(k)), T.from.z);
       const a = smoothstep(0.45, 1, k);
@@ -269,7 +352,11 @@ class Game {
     this.fx.rings.update(dt);
     this.fx.beams.update(dt);
     this.lasers.update(this.time);
-    this.lasers.setDim(this.mode === 'map' || this.mode === 'eject');
+    this.lasers.setDim(this.mode === 'map' || this.mode === 'eject' || this.mode === 'travel', this.lasersFade ?? 1);
+    if (this.mode === 'map' && this.popIn < 1) {
+      this.popIn = Math.min(1, this.popIn + dt / 0.6);
+      this.map.setAppear(easeOutBack(this.popIn));
+    }
     this.map.updateScan(this.time);
     this.sky.follow(this.rig.position);
     this.horizon.update(this.scene.fog.density);

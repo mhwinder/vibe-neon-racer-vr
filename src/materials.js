@@ -178,6 +178,7 @@ function crystalFx(mat) {
 
 const OCEAN_VS = /* glsl */`
 uniform float uTime;
+uniform vec2 uShift; // keeps the pattern continuous when the ocean moves between islands
 varying vec2 vW;
 varying float vH;
 #include <fog_pars_vertex>
@@ -185,11 +186,12 @@ void main() {
   vec3 p = position;
   // Swell calms far out, where the horizon mesh gets too coarse to carry it.
   float calm = 1.0 - smoothstep(450.0, 1100.0, length(p.xz));
-  float h = (sin(p.x * 0.06 + uTime * 0.9) * 1.2 + sin(p.z * 0.08 - uTime * 1.3) * 0.9
-          + sin((p.x + p.z) * 0.03 + uTime * 0.5) * 1.5) * calm;
+  vec2 w = p.xz + uShift;
+  float h = (sin(w.x * 0.06 + uTime * 0.9) * 1.2 + sin(w.y * 0.08 - uTime * 1.3) * 0.9
+          + sin((w.x + w.y) * 0.03 + uTime * 0.5) * 1.5) * calm;
   p.y += h;
   vH = h;
-  vW = p.xz;
+  vW = w;
   vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mvPosition;
   #include <fog_vertex>
@@ -326,7 +328,7 @@ function fogShader(vs, fs, extra, opts = {}) {
 
 function makeOcean() {
   const m = fogShader(OCEAN_VS, OCEAN_FS, {
-    uTime: { value: 0 }, uBeat: { value: 0 },
+    uTime: { value: 0 }, uBeat: { value: 0 }, uShift: { value: new THREE.Vector2() },
     uLine: { value: new THREE.Color() }, uBase: { value: new THREE.Color() }, uStatic: { value: new THREE.Color() },
   });
   m.uniforms.uTime = Shared.time;

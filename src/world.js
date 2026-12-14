@@ -614,11 +614,14 @@ export class World {
     }
   }
 
-  rebuild() {
+  /** Rebuild dirty sections; `max` caps how many per call (one per frame while travelling). */
+  rebuild(max = Infinity) {
     if (this.dirty.has('path')) { this.path.build(this.track); this.dirty.delete('path'); }
-    let carved = null;
+    let carved = null, built = 0;
     for (const name of SECTIONS) {
       if (!this.dirty.has(name)) continue;
+      if (built++ >= max) break;
+      this.dirty.delete(name);
       let grp;
       if (name === 'terrain') grp = buildTerrain(this.track, carved || (carved = computeCarved(this.track, this.path)));
       else if (name === 'track') grp = buildTrack(this.track, this.path);
@@ -632,7 +635,6 @@ export class World {
       this.miniSec[name] = shareClone(grp);
       this.mini.add(this.miniSec[name]);
     }
-    this.dirty.clear();
     this.spinners = [];
     for (const root of [this.sec.boosts, this.miniSec.boosts]) {
       if (root) root.traverse((o) => { if (o.userData.spin) this.spinners.push(o); });

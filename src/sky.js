@@ -129,8 +129,8 @@ export class Lasers {
     });
   }
 
-  /** Dimmer while you hover up in the sky so they don't wash over the model. */
-  setDim(dim) { for (const b of this.beams) b.mat.opacity = dim ? 0.12 : 0.35; }
+  /** Dimmer while you hover up in the sky so they don't wash over the model; `fade` (0..1) hides them mid-trip. */
+  setDim(dim, fade = 1) { for (const b of this.beams) b.mat.opacity = (dim ? 0.12 : 0.35) * fade; }
 
   update(t) {
     for (const b of this.beams) {

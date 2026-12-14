@@ -519,6 +519,21 @@ Where the build differs from the spec above, or fills in details the spec left o
   - On desktop, hovering the icon opens it, and moving the pointer off the panel closes it.
 - **Painting rebuilds the world at most every 0.3 s mid-stroke** (otherwise every 0.09 s).
 
+### v1.4 changes (2026-12-14): the archipelago
+
+- **Four default tracks**, one per island (`DEFAULT_TRACKS` in `trackdata.js`):
+  - NEON CANYON (the original, unchanged)
+  - SUNKEN CIRCUIT: a bridge circuit over open ocean with a few landing pads
+  - MESA TUNNELS: three mesas bored through by tunnels, a spiked trench, ledges
+  - CRYSTAL FLATS: wide-open zig-zags through dense crystal fields
+- **Islands** sit on a ring `ISLAND_SPACING` (700 m) apart, neighbour to neighbour. The live island is always at the world origin, and everything else is offset around it. The others are black cubes with neon edges and a floating name, and the next one is marked NEXT TRACK ▶. The pillars are placed around the ring, clear of every island, with a giant in the middle.
+- **NEXT TRACK ▶** (main palette, or N on desktop) flies you to the next island over `TRAVEL_DURATION`:
+  - You dip to `TRAVEL_HEIGHT` over the water while the fog thickens to `TRAVEL_FOG_DENSITY`.
+  - At the halfway point, inside the haze, the island behind becomes a cube and the island ahead is built one world section per frame, then replaces its cube.
+  - On arrival everything shifts back so the new island is at the origin, and the tabletop pops back in.
+  - The ocean's `uShift` uniform keeps its pattern continuous through the swap.
+- **Storage:** each island keeps its own track (`nr.current` for island 0, `nr.island.N` for the others). The live island is saved in settings. Undo history resets when you arrive. DEFAULT TRACK resets just the island you're on.
+
 ### v1.3 changes (2026-12-14): horizon
 
 - **Far ocean** (`horizon.js`): the cyber ocean now runs from the map edge out to `HORIZON_RADIUS` (2.8 km), past where the fog hides it, so there's no visible edge.

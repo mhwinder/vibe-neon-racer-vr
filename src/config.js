@@ -1,6 +1,6 @@
 // NEON RACER — every tunable lives here. Tweak, reload, feel the difference.
 
-export const BUILD = '2026-12-14 · v1.3';
+export const BUILD = '2026-12-14 · v1.4';
 
 export const C = {
   // ── World ─────────────────────────────────────────────
@@ -13,6 +13,7 @@ export const C = {
   MASK_RES: 0.5,            // m, drivable-mask resolution
   HORIZON_RADIUS: 2800,     // m, how far the ocean runs past the map (keep under the camera's far plane, 3200)
   PILLAR_COUNT: 20,         // giant neon pillars out on the horizon
+  ISLAND_SPACING: 700,      // m between neighbouring tracks in the archipelago
 
   // ── Cockpit ───────────────────────────────────────────
   EYE_HEIGHT: 1.0,          // m above the track. Lower feels faster.
@@ -69,6 +70,9 @@ export const C = {
   EJECT_DURATION: 1.2,      // s
   DIVE_DURATION: 1.1,       // s
   SKY_HEIGHT: 200,          // m above the real track
+  TRAVEL_DURATION: 4.5,     // s, NEXT TRACK flight between islands
+  TRAVEL_HEIGHT: 45,        // m, how low you skim the ocean mid-flight
+  TRAVEL_FOG_DENSITY: 0.0095, // haze at mid-flight; hides the swap from cube to real island
   SKY_WORLD: true,          // show the full-scale world below you
   DIORAMA_SIZE: 1.4,        // m, map width on the table
   TABLE_DROP: 0.6,          // m below eye level

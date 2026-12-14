@@ -136,7 +136,7 @@ export class Palette {
   drawMain(g, w, h, mm) {
     const holo = Colors.css('holo', 1.2), dim = Colors.css('holo', 0.6);
     text(g, 'NEON RACER', w / 2, 36, { size: 34, color: holo, glow: 14, spacing: 4 });
-    text(g, `${mm.g.track.name} · ${BUILD}`, w / 2, 66, { size: 14, color: dim, glow: 0, font: MONO });
+    text(g, `${mm.g.track.name} · ${Store.island + 1}/${mm.g.horizon.count} · ${BUILD}`, w / 2, 66, { size: 14, color: dim, glow: 0, font: MONO });
     const holders = mm.toolHolders();
     const pad = 16, gw = (w - pad * 3) / 2, bh = 48;
     TOOLS.forEach(([id, label], i) => {
@@ -145,7 +145,9 @@ export class Palette {
       this.btn('tool:' + id, pad + col * (gw + pad), 86 + row * (bh + 8), gw, bh, label, { on: badges.length > 0, badges });
     });
     let y = 86 + 4 * (bh + 8) + 6;
-    this.btn('race', pad, y, w - pad * 2, 60, '▶  RACE', { role: 'crystal', size: 30, on: true });
+    const rw = (w - pad * 3) * 0.55;
+    this.btn('race', pad, y, rw, 60, '▶  RACE', { role: 'crystal', size: 30, on: true });
+    this.btn('next', pad * 2 + rw, y, w - pad * 3 - rw, 60, 'NEXT TRACK ▶', { size: 20 });
     y += 72;
     const row = (items, hh = 44) => {
       const n = items.length, bw = (w - pad * (n + 1)) / n;

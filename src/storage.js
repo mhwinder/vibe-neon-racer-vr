@@ -4,7 +4,7 @@
 const K = {
   calibration: 'nr.calibration',
   settings: 'nr.settings',
-  current: 'nr.current',
+  island: (n) => (n === 0 ? 'nr.current' : `nr.island.${n}`), // island 0 keeps the pre-archipelago key
   slot: (n) => `nr.slot.${n}`,
   best: (h) => `nr.best.${h}`,
   ghost: (h) => `nr.ghost.${h}`,
@@ -38,8 +38,11 @@ export const Store = {
   getSettings: () => get(K.settings) || {},
   setSettings: (s) => set(K.settings, s),
 
-  getCurrent: () => getRaw(K.current),
-  setCurrent: (str) => setRaw(K.current, str),
+  /** Which island of the archipelago is live. Each island keeps its own track. */
+  island: 0,
+  getCurrent: () => getRaw(K.island(Store.island)),
+  setCurrent: (str) => setRaw(K.island(Store.island), str),
+  getIsland: (n) => getRaw(K.island(n)),
 
   getSlot: (n) => getRaw(K.slot(n)),
   setSlot: (n, str) => setRaw(K.slot(n), str),

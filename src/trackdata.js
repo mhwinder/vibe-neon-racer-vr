@@ -20,50 +20,128 @@ export function autoHandles(points, k = 1 / 5) {
   }
 }
 
-export function createDefaultTrack() {
+// ── Default tracks ──────────────────────────────────────────────────
+// One per island in the archipelago (see horizon.js). Each is a tier painter,
+// a loop of [x, z, width] points and a few boost positions. The border
+// cliffs are added for every track.
+
+const circle = (x, z, cx, cz, r) => Math.hypot(x - cx, z - cz) < r;
+const band = (x, z, a, b, c, half) => Math.abs(a * x + b * z + c) / Math.hypot(a, b) < half;
+
+export const DEFAULT_TRACKS = [
+  {
+    name: 'NEON CANYON', lowStyle: 'ocean', highStyle: 'spires', seed: 1337, crystals: 90,
+    tier(x, z) {
+      let t = MID;
+      if (Math.abs(x + 10 + 0.3 * z) / 1.044 < 13) t = LOW;                  // canyon
+      if (circle(x, z, -55, -15, 14)) t = LOW;                                  // pit
+      if (circle(x, z, 52, 38, 9)) t = LOW;                                     // sinkhole
+      if (circle(x, z, 88, -52, 27)) t = HIGH;                                  // mesa (tunnel)
+      if (circle(x, z, -30, 45, 11)) t = HIGH;                                  // island
+      if (circle(x, z, 18, 18, 12)) t = HIGH;                                   // centre butte
+      return t;
+    },
+    points: [
+      [0, 90, 16], [70, 80, 14], [100, 30, 14], [80, -30, 12],
+      [95, -85, 14], [30, -100, 12], [-20, -60, 8], [-70, -95, 0],
+      [-105, -40, 8], [-80, 20, 12], [-100, 75, 14], [-50, 100, 16],
+    ],
+    boosts: [0.15, 0.47, 0.83],
+  },
+  {
+    // A bridge circuit flung across open cyber ocean, with a few landing pads.
+    name: 'SUNKEN CIRCUIT', lowStyle: 'ocean', highStyle: 'spires', seed: 4242, crystals: 40,
+    tier(x, z) {
+      let t = LOW;
+      if (circle(x, z, -78, 82, 24)) t = MID;   // start pad
+      if (circle(x, z, 92, -82, 20)) t = MID;
+      if (circle(x, z, -95, -88, 18)) t = MID;
+      if (circle(x, z, 10, 10, 26)) t = MID;    // centre island
+      if (circle(x, z, 10, 10, 10)) t = HIGH;
+      if (circle(x, z, 55, 50, 7)) t = HIGH;    // sea stacks
+      if (circle(x, z, -40, -15, 6)) t = HIGH;
+      return t;
+    },
+    points: [
+      [-80, 85, 16], [0, 98, 14], [80, 82, 16], [100, 15, 14], [62, -22, 12], [92, -82, 14],
+      [20, -96, 14], [-28, -55, 12], [-92, -86, 16], [-102, -12, 14], [-62, 28, 12], [-98, 56, 14],
+    ],
+    boosts: [0.1, 0.36, 0.62, 0.86],
+  },
+  {
+    // Three great mesas, each bored through by a tunnel, and a spiked trench.
+    name: 'MESA TUNNELS', lowStyle: 'spikes', highStyle: 'ledges', seed: 777, crystals: 70,
+    tier(x, z) {
+      let t = MID;
+      if (band(x, z, 1, -1, -20, 9) && Math.abs(x + z) < 120) t = LOW;   // diagonal trench
+      if (circle(x, z, 35, 48, 34)) t = HIGH;
+      if (circle(x, z, -58, -42, 30)) t = HIGH;
+      if (circle(x, z, 70, -55, 22)) t = HIGH;
+      if (circle(x, z, -70, 60, 10)) t = HIGH;
+      return t;
+    },
+    points: [
+      [-92, 70, 14], [-30, 92, 12], [35, 48, 12], [92, 72, 14], [100, 0, 14], [70, -55, 10],
+      [10, -95, 12], [-20, -50, 12], [-58, -42, 12], [-98, -85, 14], [-104, -10, 14],
+    ],
+    boosts: [0.2, 0.55, 0.8],
+  },
+  {
+    // Wide-open flats for flat-out zig-zags through crystal fields.
+    name: 'CRYSTAL FLATS', lowStyle: 'ocean', highStyle: 'spires', seed: 9001, crystals: 160,
+    tier(x, z) {
+      let t = MID;
+      if (circle(x, z, -2, 52, 15)) t = LOW;
+      if (circle(x, z, 0, -22, 18)) t = LOW;
+      if (circle(x, z, 65, -5, 9)) t = LOW;
+      if (circle(x, z, -65, -5, 9)) t = LOW;
+      if (circle(x, z, -70, 95, 7) || circle(x, z, 70, 95, 7)) t = HIGH;
+      return t;
+    },
+    points: [
+      [-95, 92, 18], [-40, 38, 14], [0, 88, 12], [40, 38, 14], [95, 92, 18], [100, 0, 16],
+      [45, -28, 12], [100, -62, 14], [72, -100, 14], [0, -58, 14],
+      [-72, -100, 14], [-100, -62, 14], [-45, -28, 12], [-100, 0, 16],
+    ],
+    boosts: [0.08, 0.3, 0.58, 0.8],
+  },
+];
+
+export function createDefaultTrack(index = 0) {
+  const n = DEFAULT_TRACKS.length;
+  const def = DEFAULT_TRACKS[((index % n) + n) % n];
   const tiers = new Uint8Array(N * N);
   for (let iz = 0; iz < N; iz++) {
     for (let ix = 0; ix < N; ix++) {
       const x = cellCenterX(ix), z = cellCenterZ(iz);
-      let t = MID;
-      if (Math.abs(x + 10 + 0.3 * z) / 1.044 < 13) t = LOW;            // canyon
-      if (Math.hypot(x + 55, z + 15) < 14) t = LOW;                     // pit
-      if (Math.hypot(x - 52, z - 38) < 9) t = LOW;                      // sinkhole
-      if (Math.hypot(x - 88, z + 52) < 27) t = HIGH;                    // mesa (tunnel)
-      if (Math.hypot(x + 30, z - 45) < 11) t = HIGH;                    // island
-      if (Math.hypot(x - 18, z - 18) < 12) t = HIGH;                    // centre butte
+      let t = def.tier(x, z);
       if (Math.max(Math.abs(x), Math.abs(z)) > 116) t = HIGH;           // border cliffs
       tiers[iz * N + ix] = t;
     }
   }
-  const raw = [
-    [0, 90, 16], [70, 80, 14], [100, 30, 14], [80, -30, 12],
-    [95, -85, 14], [30, -100, 12], [-20, -60, 8], [-70, -95, 0],
-    [-105, -40, 8], [-80, 20, 12], [-100, 75, 14], [-50, 100, 16],
-  ];
-  const points = raw.map(([x, z, w]) => ({ x, z, w, hin: [0, 0], hout: [0, 0] }));
+  const points = def.points.map(([x, z, w]) => ({ x, z, w, hin: [0, 0], hout: [0, 0] }));
   autoHandles(points);
 
   const track = {
-    name: 'NEON CANYON',
+    name: def.name,
     laps: C.DEFAULT_LAPS,
     tiers,
-    lowStyle: 'ocean',
-    highStyle: 'spires',
+    lowStyle: def.lowStyle,
+    highStyle: def.highStyle,
     points,
     gateS: 0,
     crystals: [],
-    boosts: [{ s: 0.15 }, { s: 0.47 }, { s: 0.83 }],
+    boosts: def.boosts.map((s) => ({ s })),
   };
 
   // Scatter crystals: loose field + clusters hugging the track + a few on it.
   const path = new TrackPath().build(track);
-  const rng = mulberry32(1337);
+  const rng = mulberry32(def.seed);
   const addCrystal = (x, z) => track.crystals.push({
     x, z, yaw: rng() * Math.PI * 2, tilt: (rng() - 0.5) * 1.1, scale: 1.1 + rng() * 2.2,
   });
   let guard = 0;
-  while (track.crystals.length < 90 && guard++ < 5000) {
+  while (track.crystals.length < def.crystals && guard++ < 5000) {
     const x = (rng() * 2 - 1) * 110, z = (rng() * 2 - 1) * 110;
     if (tierAt(tiers, x, z) !== MID) continue;
     const nr = path.nearest(x, z);
