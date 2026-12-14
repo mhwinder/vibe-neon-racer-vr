@@ -9,6 +9,7 @@ import { Shared, setAnisotropy, FX, ripple, Tex, Mats } from './materials.js';
 import { Beat, updateBeat } from './beat.js';
 import { World } from './world.js';
 import { Sky, Lasers } from './sky.js';
+import { Horizon } from './horizon.js';
 import { Input } from './input.js';
 import { Audio } from './audio.js';
 import { Sparks, Barriers, Dust, Fader, Rings, Beams } from './fx.js';
@@ -53,6 +54,8 @@ class Game {
 
     this.world = new World();
     this.scene.add(this.world.full);
+    this.horizon = new Horizon();
+    this.scene.add(this.horizon.group);
     this.track = this.loadTrack();
     this.world.setTrack(this.track);
 
@@ -137,6 +140,7 @@ class Game {
 
   applyWorldVisibility() {
     this.world.full.visible = this.mode !== 'map' || this.skyWorld;
+    this.horizon.group.visible = this.world.full.visible;
     this.fx.dust.points.visible = this.mode === 'race' || this.mode === 'practice';
   }
 
@@ -268,6 +272,7 @@ class Game {
     this.lasers.setDim(this.mode === 'map' || this.mode === 'eject');
     this.map.updateScan(this.time);
     this.sky.follow(this.rig.position);
+    this.horizon.update(this.scene.fog.density);
     if (this.audio.ok) {
       this.audio.tickMusic();
       if (this.mode === 'map') { this.audio.setMusic(true, 0.12); this.audio.silenceEngines(); }

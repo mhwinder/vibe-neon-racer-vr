@@ -183,8 +183,10 @@ varying float vH;
 #include <fog_pars_vertex>
 void main() {
   vec3 p = position;
-  float h = sin(p.x * 0.06 + uTime * 0.9) * 1.2 + sin(p.z * 0.08 - uTime * 1.3) * 0.9
-          + sin((p.x + p.z) * 0.03 + uTime * 0.5) * 1.5;
+  // Swell calms far out, where the horizon mesh gets too coarse to carry it.
+  float calm = 1.0 - smoothstep(450.0, 1100.0, length(p.xz));
+  float h = (sin(p.x * 0.06 + uTime * 0.9) * 1.2 + sin(p.z * 0.08 - uTime * 1.3) * 0.9
+          + sin((p.x + p.z) * 0.03 + uTime * 0.5) * 1.5) * calm;
   p.y += h;
   vH = h;
   vW = p.xz;
@@ -216,6 +218,14 @@ void main() {
   vec2 g = gq / fw;
   float line = 1.0 - min(min(g.x, g.y), 1.0);
   float halo = 1.0 - smoothstep(0.0, 0.14, min(gq.x, gq.y));
+  // LOD: once 6 m cells shrink to a few pixels they shimmer, so hand over to a
+  // 48 m grid plus a flat glow of the same average brightness.
+  float fine = 1.0 - smoothstep(0.12, 0.4, max(fw.x, fw.y));
+  vec2 q2 = q / 8.0, fw2 = fw / 8.0;
+  vec2 g2 = abs(fract(q2 - 0.5) - 0.5) / fw2;
+  float line2 = (1.0 - min(min(g2.x, g2.y), 1.0)) * (1.0 - smoothstep(0.12, 0.4, max(fw2.x, fw2.y)));
+  line = line * fine + (line2 * 0.85 + 0.22) * (1.0 - fine);
+  halo *= fine;
   // Static: blocky noise flickering at 24 Hz, only inside slowly drifting patches.
   float patchN = vnoise(vW * 0.018 + vec2(uTime * 0.06, -uTime * 0.04));
   float patchMask = smoothstep(0.52, 0.78, patchN);
@@ -223,7 +233,10 @@ void main() {
   float st = hash(cell + floor(uTime * 24.0));
   float pick = hash(cell * 1.7 + floor(uTime * 12.0));
   float scan = 0.55 + 0.45 * sin(vW.y * 1.6 + uTime * 34.0);
-  vec3 staticCol = mix(uLine * 0.55, uStatic, step(0.6, pick)) * st * scan * patchMask;
+  // Far away the per-metre static would sparkle, so it fades to its average.
+  float stK = 1.0 - smoothstep(0.35, 0.9, max(fw.x, fw.y) * 5.4);
+  vec3 staticCol = (mix(uLine * 0.55, uStatic, step(0.6, pick)) * st * scan * stK
+                  + mix(uLine * 0.55, uStatic, 0.4) * 0.27 * (1.0 - stK)) * patchMask;
   // Glitch band sweeping across the water.
   float band = clamp(1.0 - abs(fract(vW.y * 0.005 - uTime * 0.11) - 0.5) * 40.0, 0.0, 1.0);
   float crest = smoothstep(1.5, 3.4, vH);

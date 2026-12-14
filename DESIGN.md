@@ -519,6 +519,18 @@ Where the build differs from the spec above, or fills in details the spec left o
   - On desktop, hovering the icon opens it, and moving the pointer off the panel closes it.
 - **Painting rebuilds the world at most every 0.3 s mid-stroke** (otherwise every 0.09 s).
 
+### v1.3 changes (2026-12-14): horizon
+
+- **Far ocean** (`horizon.js`): the cyber ocean now runs from the map edge out to `HORIZON_RADIUS` (2.8 km), past where the fog hides it, so there's no visible edge.
+  - It's a ring mesh whose inner edge reuses the inner ocean plane's edge vertices, so the two join without cracks.
+  - Rings get coarser with distance (spacing about 5% of the range, halving the vertices per ring past ~1.2 km), going from square to circle. About 9k vertices in all.
+  - The swell calms past ~450 m, where the mesh is too coarse to carry it.
+  - Shader LOD, which the inner ocean shares: the 6 m grid hands over to a 48 m grid plus an average glow, and the static fades to its average, once they'd shimmer.
+- **Horizon pillars:** `PILLAR_COUNT` (20) tapered, twisted 3–5-sided monoliths at 420–1670 m, some leaning hard, some broken with a floating chunk bobbing above the break. They're one merged draw call (a few hundred triangles).
+  - Dark facets with neon edges, upward-crawling bands, a data pulse racing up the shaft, a hot tip, and a beat pump.
+  - Their fog never gets thicker than `PILLAR_FOG_DENSITY`, so they loom through the race haze. Their bases dissolve into mist.
+  - One stands in front of the setting sun.
+
 ### v1.2 changes (2026-12-10): cyber ocean + juice pass
 
 - **Low tier:**

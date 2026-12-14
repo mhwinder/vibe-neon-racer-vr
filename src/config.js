@@ -1,6 +1,6 @@
 // NEON RACER — every tunable lives here. Tweak, reload, feel the difference.
 
-export const BUILD = '2026-12-14 · v1.2.1';
+export const BUILD = '2026-12-14 · v1.3';
 
 export const C = {
   // ── World ─────────────────────────────────────────────
@@ -11,6 +11,8 @@ export const C = {
   LOW_Y: -25,               // m, depth of the lower tier
   SEG_SAMPLES: 24,          // spline samples per Bézier segment
   MASK_RES: 0.5,            // m, drivable-mask resolution
+  HORIZON_RADIUS: 2800,     // m, how far the ocean runs past the map (keep under the camera's far plane, 3200)
+  PILLAR_COUNT: 20,         // giant neon pillars out on the horizon
 
   // ── Cockpit ───────────────────────────────────────────
   EYE_HEIGHT: 1.0,          // m above the track. Lower feels faster.
@@ -79,6 +81,7 @@ export const C = {
   // ── Fog ───────────────────────────────────────────────
   RACE_FOG_DENSITY: 0.0085,
   MAP_FOG_DENSITY: 0.0012,
+  PILLAR_FOG_DENSITY: 0.001, // the horizon pillars never fog thicker than this, so they loom through the race haze
 
   // ── Holo buttons ──────────────────────────────────────
   SMASH_MIN_SPEED: 1.0,     // m/s hand speed needed to trigger EJECT etc.

@@ -306,6 +306,7 @@ function smoothSurfaces(track, carved, G) {
 
 let _oceanGeo = null;
 function oceanGeometry() {
+  // 96 subdivisions: horizon.js matches its far ocean's inner edge to these vertices.
   if (!_oceanGeo) { _oceanGeo = new THREE.PlaneGeometry(C.MAP_SIZE, C.MAP_SIZE, 96, 96); _oceanGeo.rotateX(-Math.PI / 2); }
   return _oceanGeo;
 }

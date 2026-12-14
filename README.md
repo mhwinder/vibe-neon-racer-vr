@@ -188,6 +188,7 @@ src/
   ui3d.js             canvas-texture panels + smashable holo buttons
   fx.js               sparks, energy barriers, speed dust, tunnelling fade
   sky.js              synthwave sky, neon sun, stars
+  horizon.js          far ocean out to the horizon (LOD ring mesh) + giant neon pillars
   audio.js            procedural sound + a tiny synthwave groove
   materials.js        shared textures, materials, shaders
   colors.js           colour roles + live slider binding
