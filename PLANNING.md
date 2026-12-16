@@ -26,7 +26,8 @@ with VR as a second feature.**
 /vendor/three/       ← three.js for the engine and Neon Racer
 /vendor/pdfjs/       ← optional, for reading PDFs in VR
 /neon-racer/         ← today's game: index.html + src/, unchanged apart from paths
-/<experiment-n>/     ← future experiments, each fully self-contained
+/neon-racer/about.html  ← the experiment's intro page, in the standard format
+/<experiment-n>/     ← future experiments, each fully self-contained, each with about.html
 ```
 
 ## Architecture: separate pages, one shared VR site engine
@@ -41,8 +42,9 @@ there it's one app loading content, not unrelated programs sharing a page.
   short intro, and tiles for the experiments, each with a thumbnail, a short description and
   a link.
 - It's styled with chery-winder.com's CSS/JS, including one of its dynamic backgrounds.
-- Clicking a tile is a normal link. The experiment's page loads, and the user presses that
-  page's ENTER VR button if they want VR. Nobody enters VR just to click a link.
+- Clicking a tile opens the experiment's **intro page** (`about.html`, see below). Its
+  Launch button opens the experiment, where the user presses ENTER VR if they want VR.
+  Nobody enters VR just to click a link.
 - **Adding an experiment means adding one tile to `index.html`.**
 
 ### The VR hub (secondary feature)
@@ -52,10 +54,37 @@ there it's one app loading content, not unrelated programs sharing a page.
   lobby: an intro panel, a card for each experiment and a background doodad.
 - From the VR hub, chery-winder.com loads **inside the same VR session**. The engine just
   reads the next page and swaps panels.
-- Picking a standalone experiment like Neon Racer in VR exits VR and opens its page, where
-  you press ENTER VR again. That's an accepted trade-off for keeping experiments independent.
+- Picking an experiment card in VR **first opens its intro page in VR**, still in the same
+  session: screenshots, description, controls. Pointing at **Launch** (the second click) then
+  exits VR and opens the experiment, where you press ENTER VR again. That's an accepted
+  trade-off for keeping experiments independent, and the intro means you only leave VR once
+  you've decided to play.
 - Each experiment page gets a small **Back to hub** link (and an in-VR button where it makes
   sense).
+
+### Standard experiment intro pages
+
+Every experiment has an `about.html` in its folder, written in one standard format that both
+the 2D site and the VR page reader understand. It replaces "read the README" as the way to
+learn about an experiment.
+
+- **Contents, in a fixed order:** title, one-line tagline, hero image, screenshot gallery,
+  description, controls (VR and desktop), requirements (e.g. "Quest 3, seated"), build
+  stamp, a **Launch** link and a **Back to hub** link.
+- **In 2D:** a normal, nicely styled page using the shared hub/chery-winder CSS.
+- **In VR:** the engine turns it into a panel set: hero and gallery as an image wall, text
+  panels for the description and controls, and a big Launch button.
+- **Launch link:** marked `data-vr="launch"` so the engine knows to end the VR session
+  before following it. Other links (GitHub source, YouTube video) use the normal
+  "exit to browser" handling.
+- **Experiment's own `index.html` stays the app itself**, so direct links and Quest bookmarks
+  go straight to playing. `about.html` is the front door from the hub.
+- A starter `about.html` template lives in `/engine/templates/`; new experiments copy it.
+- `README.md` in the repo stays developer-facing and links to the about pages. (Pages has
+  Jekyll turned off via `.nojekyll`, so Markdown isn't turned into HTML; intro pages are
+  HTML.)
+- **Optional later:** the hub could read each `about.html` to fill its tiles (title, tagline,
+  thumbnail), so adding an experiment means adding just its folder name to a list.
 
 ### Memory
 
@@ -141,6 +170,8 @@ experiments is acceptable, so start without hints and add them only where needed
   Neon Racer can keep its own copies; sharing is optional.
 - Neon Racer keeps its own renderer, VR session and input. No refactor needed.
 - Add a **Back to hub** link to its entry page, and optionally a button in its VR menu.
+- Write `/neon-racer/about.html` in the standard format, using the existing screenshots in
+  `docs/` and the controls section of the README.
 
 ## Renaming the repo
 
@@ -164,11 +195,13 @@ chery-winder doodads, add the PDF viewer and update the README.
 
 ## Suggested order
 
-1. Restructure: move Neon Racer into `/neon-racer/`, add a Back to hub link, and put the 2D
-   hub (tiles) at the root. Shippable on its own.
+1. Restructure: move Neon Racer into `/neon-racer/`, add a Back to hub link, write the
+   standard `about.html` template and Neon Racer's intro page, and put the 2D hub (tiles
+   linking to intro pages) at the root. Shippable on its own.
 2. Style the 2D hub with chery-winder.com's CSS/JS and a background.
 3. Build the engine: VR entry, reading pages, text panels, link buttons, image walls.
 4. Add the VR hub: the ENTER VR button on the 2D hub, with the engine reading `index.html`.
+   Intro pages open in VR from the cards; Launch exits VR into the experiment.
 5. Build the chery-winder experiment: point the engine at the Pages copy and add page-type
    handling.
 6. Build the doodads: wrap the dynamic backgrounds and canvas demos one at a time.
@@ -182,6 +215,8 @@ chery-winder doodads, add the PDF viewer and update the README.
   hub is a secondary feature that opens the VR hub → chery-winder.com engine.
 - VR carries across pages only within the engine (hub ↔ chery-winder). No shared renderer
   across experiments.
+- Each experiment has a standard `about.html` intro page. In VR, the first click on a card
+  shows the intro; the second (Launch) opens the experiment.
 - The hub reuses chery-winder.com's backgrounds and CSS/JS styling.
 
 ## Open questions
