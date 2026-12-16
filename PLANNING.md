@@ -182,30 +182,127 @@ experiments is acceptable, so start without hints and add them only where needed
   `mhwinder.github.io/vibe-neon-racer-vr/` will stop working, so update the Quest bookmark.
 - Check that Pages is still deploying from `main` / root.
 
-## Manual steps (the user's side)
+## Step-by-step todo
 
-1. Create the chery-winder repo on GitHub and push the site source. Make it public if the
-   GitHub Pages fallback is used.
-2. Turn on GitHub Pages for the chery-winder repo.
-3. Rename this repo and update the Quest bookmark.
-4. Test on the Quest: each experiment, the link exits, and PDF behaviour.
+Tags: **[You]** needs you (GitHub settings, Dreamhost, the headset). **[Claude]** is code
+work. **[Both]** means Claude does it and you check it. Each phase ends in a state that
+works and can be merged to `main`.
 
-Claude can do the rest in code: restructure the folders, build the hub and engine, build the
-chery-winder doodads, add the PDF viewer and update the README.
+### Phase 1: chery-winder.com on GitHub
 
-## Suggested order
+- [ ] **[You]** Download the site from Dreamhost (SFTP or the Dreamhost file manager): all
+      HTML, CSS, JS, images, the resume PDF and the canvas demos. Leave out anything
+      private: server config, passwords, logs, stats folders.
+- [ ] **[You]** Create a **public** repo `mhwinder/chery-winder` and push the files with
+      the site's own folder structure.
+- [ ] **[You]** Turn on Pages: Settings → Pages → Deploy from a branch → `main` / `(root)`.
+- [ ] **[You]** Open `https://mhwinder.github.io/chery-winder/` and click around. Note
+      anything broken. The usual culprit: links starting with `/` (like `/images/a.jpg`)
+      point at the root of `mhwinder.github.io`, not the `/chery-winder/` folder.
+- [ ] **[You]** Attach the chery-winder repo to a Claude session so Claude can read it.
+- [ ] **[Claude]** Fix broken paths by making them relative (`images/a.jpg`). Relative paths
+      work on both Dreamhost and Pages, so upload the fixed files to Dreamhost too and the
+      two copies stay identical.
+- [ ] **[Claude]** Survey the site and record it here: the page template, every page type
+      (standard, link list, canvas demo, other), each dynamic background and how it draws
+      (canvas 2D, WebGL, CSS), what the demos need (mouse, keyboard, window size), and the
+      PDF.
+- [ ] **[Both]** Choose the first doodad (the open question below).
+- [ ] *Optional:* **[Claude]** A GitHub Action that uploads the site to Dreamhost on every
+      push, so the repo becomes the one place you edit. Needs Dreamhost SFTP details stored
+      as GitHub secrets **[You]**.
 
-1. Restructure: move Neon Racer into `/neon-racer/`, add a Back to hub link, write the
-   standard `about.html` template and Neon Racer's intro page, and put the 2D hub (tiles
-   linking to intro pages) at the root. Shippable on its own.
-2. Style the 2D hub with chery-winder.com's CSS/JS and a background.
-3. Build the engine: VR entry, reading pages, text panels, link buttons, image walls.
-4. Add the VR hub: the ENTER VR button on the 2D hub, with the engine reading `index.html`.
-   Intro pages open in VR from the cards; Launch exits VR into the experiment.
-5. Build the chery-winder experiment: point the engine at the Pages copy and add page-type
-   handling.
-6. Build the doodads: wrap the dynamic backgrounds and canvas demos one at a time.
-7. Extras: PDF viewer, resuming your spot after an exit, more `data-vr` hints.
+### Phase 2: Turn this repo into vibe-vr-sandbox
+
+- [ ] **[You]** Rename the repo to `vibe-vr-sandbox` (Settings → General). If the name is
+      taken, pick another and update this file.
+- [ ] **[You]** Check Pages still deploys from `main` / root, and replace the Quest bookmark
+      with `https://mhwinder.github.io/vibe-vr-sandbox/neon-racer/` once Phase 2 is merged.
+- [ ] **[Claude]** Move Neon Racer into `/neon-racer/`: `index.html`, `src/`, `DESIGN.md`
+      and the screenshots in `docs/`. Keep `vendor/three/` at the root.
+- [ ] **[Claude]** Change Neon Racer's import map to `../vendor/three/three.module.js`, add a
+      **Back to hub** link to its entry page and bump `BUILD` in `src/config.js`.
+- [ ] **[Claude]** Write the `about.html` template in `/engine/templates/` and Neon Racer's
+      `/neon-racer/about.html` from it, using the screenshots and the README's controls.
+- [ ] **[Claude]** Build the 2D hub at `/index.html`: intro text and tiles linking to each
+      `about.html`. Plain styling for now. Neon Racer is the only tile; add a "coming soon"
+      tile for chery-winder.com in VR.
+- [ ] **[Claude]** Rewrite the root `README.md` for the sandbox: what it is, the experiment
+      list, local dev, and how to add an experiment. Move Neon Racer's README to
+      `/neon-racer/README.md`.
+- [ ] **[You]** Test on desktop and on the Quest: hub → intro → Launch → Neon Racer plays,
+      Back to hub works, and **your saved tracks are still there**.
+- [ ] **[You]** Merge to `main`.
+
+### Phase 3: chery-winder look for the 2D hub
+
+- [ ] **[Claude]** Link the hub to chery-winder's CSS straight from its Pages site (no
+      copy), then add hub-specific tweaks in a small local stylesheet.
+- [ ] **[Claude]** Run one of the dynamic backgrounds behind the hub, also loaded from the
+      chery-winder Pages site.
+- [ ] **[Claude]** Make Neon Racer's `about.html` use the same styling.
+- [ ] **[You]** Check it on desktop, phone and the Quest browser in 2D. Merge.
+
+### Phase 4: The VR site engine
+
+- [ ] **[Claude]** Shared basics in `/engine/`: renderer setup, ENTER VR button, controller
+      laser pointer with trigger to click, fade to black, and a desktop fallback (mouse look
+      and click) so it can be tested without a headset.
+- [ ] **[Claude]** Panels: text panel (from Neon Racer's `ui3d.js` canvas panels), image tile
+      that loads only when visible, and link button with an icon chosen from the URL.
+- [ ] **[Claude]** Page reader: fetch a page, parse it, resolve relative links, and pick out
+      the title, text blocks, images, galleries, link lists and `data-vr` hints.
+- [ ] **[Claude]** Layout: arrange those pieces around the viewer (text in front, galleries
+      as curved walls, links as columns).
+- [ ] **[Claude]** Navigation: internal links load the next page in VR with a fade; a back
+      button; leaving a page unloads its textures and doodads.
+- [ ] **[Claude]** Leaving VR: `data-vr="launch"` and outside links (YouTube, GitHub) end the
+      session first, then open the link. Remember the current page in the URL so ENTER VR
+      resumes there.
+- [ ] **[You]** Test on the Quest: readability, pointer feel, loading speed.
+
+### Phase 5: The VR hub
+
+- [ ] **[Claude]** Add the side **ENTER VR** button to the 2D hub. It starts the engine on
+      `index.html`, showing the intro and a card per experiment.
+- [ ] **[Claude]** Card → that experiment's `about.html` in VR → **Launch** exits VR and
+      opens the experiment.
+- [ ] **[Claude]** Put a background doodad behind the VR lobby (after Phase 6's first
+      doodad exists, or a simple placeholder until then).
+- [ ] **[You]** Test the full loop on the Quest: hub → card → intro → Launch → Neon Racer →
+      Back to hub. Merge.
+
+### Phase 6: chery-winder.com in VR
+
+- [ ] **[Claude]** Point the engine at `https://mhwinder.github.io/chery-winder/` and add a
+      tile for it on the hub plus its own `about.html`.
+- [ ] **[Claude]** Handle each page type from the Phase 1 survey: standard pages, photo
+      grids and link-list pages.
+- [ ] **[Claude]** Resume PDF: start with exit-to-browser; add the PDF.js in-VR viewer if you
+      want it.
+- [ ] **[Claude]** Doodad host: run a background's or demo's own JS on a hidden canvas and
+      show that canvas as a live texture (screen, dome or sky), paused and unloaded when you
+      leave the page.
+- [ ] **[Claude]** First doodad: the background chosen in Phase 1. Then the rest of the
+      backgrounds, one at a time.
+- [ ] **[Claude]** Canvas demos as doodads, with a controller-to-mouse adapter for any that
+      need mouse input.
+- [ ] **[Both]** Add `data-vr` hints to chery-winder pages only where the guessing is wrong
+      (push to the chery-winder repo and upload to Dreamhost).
+- [ ] **[You]** Test on the Quest, including a **memory check**: browse 20+ pages back and
+      forth and watch for slowdown. Merge.
+
+### Phase 7: Start a new experiment
+
+- [ ] **[Both]** Choose one from "Neat VR ideas". Suggested first: **Infinite Neon Racer**,
+      because it reuses Neon Racer's track, spline and palette code; or the **swamp
+      flyover** if you want a doodad-style project after Phase 6.
+- [ ] **[Claude]** Create `/<experiment>/` with its own `index.html` and ENTER VR button,
+      plus `about.html` from the template.
+- [ ] **[Claude]** Add its tile to the hub (2D and VR pick it up from `index.html`).
+- [ ] **[Claude]** Build a first playable version.
+- [ ] **[You]** Test on the Quest, add screenshots to its intro page and merge.
+- [ ] **[Claude]** Update the root README's experiment list and this plan.
 
 ## Decisions so far
 
