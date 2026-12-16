@@ -36,17 +36,51 @@ The hub is just another page that the VR site engine reads.
   and builds the lobby from it: an intro panel, and a portal or card for each experiment.
 - **Adding an experiment means adding one link to `index.html`.** There is no separate
   menu to keep in step.
-- Optional `data-vr` hints on the links say how each one opens:
-  - `data-vr="engine"`: the link is another page in the engine's format (like
-    chery-winder.com). It loads inside the same VR session, so you stay in VR.
-  - `data-vr="app"`: the link is a standalone VR app (like Neon Racer). Following it exits
-    VR and opens the new page, where you press ENTER VR again. The Quest browser ends the VR
-    session when the page changes.
-- The hub can borrow the chery-winder look: the same panel style and one of the background
-  doodads behind it. That makes the hub and the chery-winder experiment two sites built on
-  one engine.
-- Each experiment gets a **Back to hub** button. For standalone apps like Neon Racer, this
-  is a small addition to its menu.
+- Every link opens **inside the same VR session**. See "Staying in VR" below.
+- The hub reuses chery-winder.com's look: its panel style, CSS colours, and one or more of
+  its background doodads behind the lobby. If staying in VR between experiments turns out
+  not to be workable, the hub still reuses the chery-winder CSS/JS.
+- Each experiment gets a **Back to hub** button.
+
+## Staying in VR
+
+Goal: press ENTER VR once on the hub, then move between hub, chery-winder pages, Neon Racer
+and cool_experiment_3 without ever leaving VR.
+
+The Quest browser ends the VR session whenever the page changes, so the whole sandbox has to
+be **one page** that keeps the session open and swaps experiments in and out:
+
+- The hub page owns the one renderer, the VR session, the controllers and the audio context.
+- Each experiment is an ES module, loaded on demand with `import()`, that follows a small
+  contract:
+  ```js
+  export default {
+    async start(host) { /* build scene using host.renderer, host.input, host.audio */ },
+    update(dt, frame) { /* per frame */ },
+    dispose() { /* free geometry, textures, listeners, sounds */ },
+  };
+  ```
+- Switching experiments: fade to black in the headset, `dispose()` the old one, `import()`
+  and `start()` the new one, fade back in. The VR session never ends.
+- `dispose()` must really clean up (GPU memory, event listeners, timers, audio nodes) or the
+  Quest runs out of memory after a few switches. Plan to check memory after switching back
+  and forth a few times.
+- Each experiment folder also keeps its own `index.html` that boots the same module with a
+  minimal host. So any experiment can still be opened on its own, linked directly or
+  debugged in isolation.
+- chery-winder pages are not separate experiments: the engine just loads the next page into
+  the current scene.
+- Links that leave the sandbox (YouTube, GitHub, other sites) still have to exit VR.
+
+**Neon Racer refactor.** Today `src/main.js` has one `App` that creates its own
+`WebGLRenderer`, scene, animation loop and ENTER VR button, and `src/input.js` attaches
+window/canvas listeners. To fit the contract: take the renderer and input from the host
+instead of creating them, move the per-frame code into `update()`, and add `dispose()`.
+Moderate work, mostly moving code rather than rewriting it.
+
+**WebXR navigation.** Browsers have experimented with keeping VR across page loads (the
+`sessiongranted` event), but it isn't reliable on the Quest browser, so this plan doesn't
+depend on it.
 
 ## Translation layer (the VR site engine)
 
@@ -55,19 +89,20 @@ new photos or links on the site show up in VR automatically.
 
 ### Reading chery-winder.com
 
-The site stays on Dreamhost. For the VR app (on github.io) to read it, the site has to allow
-other sites to read it. Two options:
+**Decision: read the GitHub Pages copy.** The site stays live on Dreamhost; the VR app
+reads the copy published by GitHub Pages from the public chery-winder repo. Pages lets other
+sites read it, so nothing else is needed. The repo also lets Claude read the source and page
+template while building the engine.
 
-1. **Preferred:** add one line to `.htaccess` at the site root on Dreamhost:
-   ```
-   Header set Access-Control-Allow-Origin "*"
-   ```
-   The VR app then reads the live site directly.
-2. **Fallback:** publish a copy of the site with GitHub Pages from the chery-winder repo.
-   Pages already allows other sites to read it.
+Why Pages rather than reading the public repo's raw files (`raw.githubusercontent.com`):
+raw files can be fetched as text and images, but they're served as plain text, so the
+browser refuses to *run* JavaScript from them. The canvas demos and background doodads need
+their JS to run, which rules raw files out. Raw is also not meant as a website host. Pages
+serves everything with the right file types.
 
-The chery-winder GitHub repo is useful either way, because it lets Claude read the source
-and the page template while building the engine.
+(Alternative not taken: one `.htaccess` line on Dreamhost,
+`Header set Access-Control-Allow-Origin "*"`, would let the VR app read the live site
+directly.)
 
 ### How each kind of content is handled
 
@@ -99,8 +134,9 @@ experiments is acceptable, so start without hints and add them only where needed
 
 ## Renaming the repo
 
-- Rename the repo in GitHub's Settings. The current name is `vibe-neon-racer-vr`; the new
-  name is not decided yet (ideas: `vibe-vr-lab`, `webvr-experiments`).
+- Rename the repo in GitHub's Settings from `vibe-neon-racer-vr` to **`vibe-vr-sandbox`**
+  (if available; GitHub's rename box says whether the name is free). The new Pages URL
+  will be `mhwinder.github.io/vibe-vr-sandbox/`.
 - GitHub forwards the old *repo* URL, but **not** the GitHub Pages URL.
   `mhwinder.github.io/vibe-neon-racer-vr/` will stop working, so update the Quest bookmark.
 - Check that Pages is still deploying from `main` / root.
@@ -109,7 +145,7 @@ experiments is acceptable, so start without hints and add them only where needed
 
 1. Create the chery-winder repo on GitHub and push the site source. Make it public if the
    GitHub Pages fallback is used.
-2. Add the `.htaccess` header on Dreamhost, or turn on Pages for the chery-winder repo.
+2. Turn on GitHub Pages for the chery-winder repo.
 3. Rename this repo and update the Quest bookmark.
 4. Test on the Quest: each experiment, the link exits, and PDF behaviour.
 
@@ -120,16 +156,40 @@ chery-winder doodads, add the PDF viewer and update the README.
 
 1. Restructure: move Neon Racer into `/neon-racer/` and put a plain 2D link page at the root.
    Shippable on its own.
-2. Build the engine: VR entry, reading pages, text panels, link buttons, image walls.
-3. Make the hub in VR: the root `index.html` read by the engine.
-4. Build the chery-winder experiment: point the engine at the live site and add page-type
+2. Build the host: one page owning the renderer, VR session, input and audio, plus the
+   experiment contract and fade-switching. Prove it with two tiny test experiments.
+3. Refactor Neon Racer to the contract (keeping `/neon-racer/index.html` working alone).
+4. Build the engine: reading pages, text panels, link buttons, image walls.
+5. Make the hub in VR: the root `index.html` read by the engine, with chery-winder styling.
+6. Build the chery-winder experiment: point the engine at the Pages copy and add page-type
    handling.
-5. Build the doodads: wrap the dynamic backgrounds and canvas demos one at a time.
-6. Extras: PDF viewer, resuming your spot after an exit, more `data-vr` hints.
+7. Build the doodads: wrap the dynamic backgrounds and canvas demos one at a time.
+8. Extras: PDF viewer, resuming your spot after an exit, more `data-vr` hints.
+
+## Decisions so far
+
+- Repo name: `vibe-vr-sandbox`.
+- chery-winder content is read from the GitHub Pages copy; Dreamhost stays as the live site.
+- Stay in VR across hub, pages and experiments (single-page host).
+- The hub reuses chery-winder.com's backgrounds and CSS/JS styling.
 
 ## Open questions
 
-- What should the repo be renamed to?
-- Can the Dreamhost `.htaccess` header be added, or should the GitHub Pages copy be used?
 - Which background or demo should be the first doodad?
-- Should the hub lobby have its own background doodad, or reuse one from chery-winder.com?
+
+## Neat VR ideas
+
+Future experiments for the sandbox. Each would be a module following the experiment
+contract.
+
+- **Infinite Neon Racer.** An endless version of Neon Racer: track generated ahead of you
+  and dropped behind, with difficulty and speed ramping up. It reuses the spline, track and
+  palette code and the island colour blending.
+- **Procedural terrain flyover.** Fly over endless generated terrain, based on the swamp
+  demo from chery-winder.com. Terrain built in chunks around the player, with fog to hide
+  the edge. Could borrow Neon Racer's jet/hover flight controls.
+- **Something really kinetic.** Arm-swing locomotion in the style of games like Gorilla
+  Tag: push off the ground and walls with your hands to run and climb. Add shooting or
+  throwing, such as hurling glowing objects at targets. Physics and hand velocity matter
+  most here.
+- **Maze of apocrypha!** A maze to explore. Details to be worked out.
