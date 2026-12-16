@@ -4,83 +4,92 @@ Status: **planning only**. Nothing here has been built yet.
 
 ## Goal
 
-Turn this repo into a home for several WebXR experiments:
+Turn this repo into a home for several WebXR experiments. **It's a normal website first,
+with VR as a second feature.**
 
-- A **VR hub** at the root of the repo. You open the GitHub Pages URL, press ENTER VR, and
-  pick an experiment: Neon Racer, chery-winder.com in VR, cool_experiment_3, and so on.
+- A **hub page** at the root of the repo: an ordinary web page with a tile for each
+  experiment. Clicking a tile opens that experiment's own page, which has its own ENTER VR
+  button.
+- An **ENTER VR** button off to the side of the hub drops you into a VR version of the hub.
+  From there you can move on into chery-winder.com in VR without leaving VR.
 - **Neon Racer** moves into its own folder as one of the experiments.
-- **chery-winder.com in VR** is the next experiment. It reads the live site and shows it as
+- **chery-winder.com in VR** is the next experiment. It reads the site and shows it as
   floating panels, with the site's dynamic backgrounds as VR "doodads" in the distance.
-- The hub is built on the **same engine as the chery-winder experiment**. See "The hub" below.
+- The VR hub and chery-winder.com in VR are **one app**: the same page-reading engine.
 
 ## Proposed layout
 
 ```
-/index.html          ← the hub page (also works as a plain 2D page of links)
-/engine/             ← the VR site engine: page reader, panels, link buttons, doodad host
-/shared/             ← VR entry button, controller input, pointer, common UI (from ui3d.js)
-/vendor/three/       ← one copy, shared by every experiment
+/index.html          ← the hub: a normal page of tiles, plus an ENTER VR button
+/engine/             ← the VR site engine: page reader, panels, link buttons, doodads
+/shared/             ← optional small helpers (VR button, pointer) experiments may copy or import
+/vendor/three/       ← three.js for the engine and Neon Racer
 /vendor/pdfjs/       ← optional, for reading PDFs in VR
-/neon-racer/         ← today's game: index.html + src/
-/chery-winder/       ← the chery-winder.com experiment (mostly config on top of /engine)
-/<experiment-n>/     ← future experiments
+/neon-racer/         ← today's game: index.html + src/, unchanged apart from paths
+/<experiment-n>/     ← future experiments, each fully self-contained
 ```
 
-## The hub
+## Architecture: separate pages, one shared VR site engine
 
-The hub is just another page that the VR site engine reads.
+Each experiment is its **own page with its own renderer, VR session and code**. The only
+place VR carries across pages is inside the VR site engine (hub ↔ chery-winder.com), because
+there it's one app loading content, not unrelated programs sharing a page.
 
-- `index.html` is ordinary HTML in the same standard format as chery-winder.com: a title,
-  a short intro, and a list of experiment links, each with a thumbnail and a description.
-- Without a headset it's a normal page of links. With one, the engine reads the same HTML
-  and builds the lobby from it: an intro panel, and a portal or card for each experiment.
-- **Adding an experiment means adding one link to `index.html`.** There is no separate
-  menu to keep in step.
-- Every link opens **inside the same VR session**. See "Staying in VR" below.
-- The hub reuses chery-winder.com's look: its panel style, CSS colours, and one or more of
-  its background doodads behind the lobby. If staying in VR between experiments turns out
-  not to be workable, the hub still reuses the chery-winder CSS/JS.
-- Each experiment gets a **Back to hub** button.
+### The hub (2D, the default)
 
-## Staying in VR
+- `index.html` is ordinary HTML in the same standard format as chery-winder.com: a title, a
+  short intro, and tiles for the experiments, each with a thumbnail, a short description and
+  a link.
+- It's styled with chery-winder.com's CSS/JS, including one of its dynamic backgrounds.
+- Clicking a tile is a normal link. The experiment's page loads, and the user presses that
+  page's ENTER VR button if they want VR. Nobody enters VR just to click a link.
+- **Adding an experiment means adding one tile to `index.html`.**
 
-Goal: press ENTER VR once on the hub, then move between hub, chery-winder pages, Neon Racer
-and cool_experiment_3 without ever leaving VR.
+### The VR hub (secondary feature)
 
-The Quest browser ends the VR session whenever the page changes, so the whole sandbox has to
-be **one page** that keeps the session open and swaps experiments in and out:
+- A smaller **ENTER VR** button sits off to the side of the 2D hub.
+- Pressing it starts the VR site engine, which reads the same `index.html` and builds the
+  lobby: an intro panel, a card for each experiment and a background doodad.
+- From the VR hub, chery-winder.com loads **inside the same VR session**. The engine just
+  reads the next page and swaps panels.
+- Picking a standalone experiment like Neon Racer in VR exits VR and opens its page, where
+  you press ENTER VR again. That's an accepted trade-off for keeping experiments independent.
+- Each experiment page gets a small **Back to hub** link (and an in-VR button where it makes
+  sense).
 
-- The hub page owns the one renderer, the VR session, the controllers and the audio context.
-- Each experiment is an ES module, loaded on demand with `import()`, that follows a small
-  contract:
-  ```js
-  export default {
-    async start(host) { /* build scene using host.renderer, host.input, host.audio */ },
-    update(dt, frame) { /* per frame */ },
-    dispose() { /* free geometry, textures, listeners, sounds */ },
-  };
-  ```
-- Switching experiments: fade to black in the headset, `dispose()` the old one, `import()`
-  and `start()` the new one, fade back in. The VR session never ends.
-- `dispose()` must really clean up (GPU memory, event listeners, timers, audio nodes) or the
-  Quest runs out of memory after a few switches. Plan to check memory after switching back
-  and forth a few times.
-- Each experiment folder also keeps its own `index.html` that boots the same module with a
-  minimal host. So any experiment can still be opened on its own, linked directly or
-  debugged in isolation.
-- chery-winder pages are not separate experiments: the engine just loads the next page into
-  the current scene.
-- Links that leave the sandbox (YouTube, GitHub, other sites) still have to exit VR.
+### Memory
 
-**Neon Racer refactor.** Today `src/main.js` has one `App` that creates its own
-`WebGLRenderer`, scene, animation loop and ENTER VR button, and `src/input.js` attaches
-window/canvas listeners. To fit the contract: take the renderer and input from the host
-instead of creating them, move the per-frame code into `update()`, and add `dispose()`.
-Moderate work, mostly moving code rather than rewriting it.
+- Standalone experiments run on their own page, so the browser frees everything when you
+  leave. Nothing piles up.
+- The engine does load and unload pages within one VR session, but it's one codebase making
+  the same kinds of things (text panels, image tiles, doodads), so it has one clean-up path
+  to get right. Doodads are unloaded when you leave a page. Worth a memory check on the
+  Quest after browsing many pages, but the risk is far smaller than swapping whole games.
+
+### Rejected: one page hosting every experiment with a shared renderer
+
+The earlier idea was to keep VR across *everything* by making the sandbox one page that
+loads each experiment as a module into a shared renderer and VR session. Rejected because:
+
+- **Memory leaks add up.** Every experiment has to free all its GPU memory, listeners,
+  timers and audio perfectly, or the Quest slows down and crashes after a few switches.
+  One sloppy experiment hurts all the others.
+- **Settings leak between experiments.** Renderer settings (tone mapping, colour space,
+  shadows, foveation, resolution scale, reference space) stay as the last experiment left
+  them, causing odd bugs that only show after switching.
+- **Everything is locked together.** All experiments must use the same three.js version and
+  follow the same contract. A quick idea can't use another library (Babylon.js, A-Frame,
+  plain WebGL) or a newer three.js without affecting the rest.
+- **One crash takes down everything**, and bugs are harder to pin down because they may come
+  from whatever ran before.
+- **Neon Racer would need a refactor** to give up its own renderer, animation loop and input.
+
+The only benefit was not pressing ENTER VR again when switching experiments. For a sandbox
+of unrelated experiments, that's not worth it.
 
 **WebXR navigation.** Browsers have experimented with keeping VR across page loads (the
-`sessiongranted` event), but it isn't reliable on the Quest browser, so this plan doesn't
-depend on it.
+`sessiongranted` event). It isn't reliable on the Quest browser, so this plan doesn't
+depend on it. If it becomes reliable, separate pages get seamless VR for free.
 
 ## Translation layer (the VR site engine)
 
@@ -129,8 +138,9 @@ experiments is acceptable, so start without hints and add them only where needed
 - Saved tracks survive. localStorage belongs to `mhwinder.github.io` as a whole, not to a
   path, and the storage keys don't depend on the folder.
 - Pull reusable pieces (`ui3d.js` panels, input, VR entry) into `/shared/` gradually.
-  Neon Racer can keep its own copies until the extraction is done.
-- Add a **Back to hub** button to its menu.
+  Neon Racer can keep its own copies; sharing is optional.
+- Neon Racer keeps its own renderer, VR session and input. No refactor needed.
+- Add a **Back to hub** link to its entry page, and optionally a button in its VR menu.
 
 ## Renaming the repo
 
@@ -154,23 +164,24 @@ chery-winder doodads, add the PDF viewer and update the README.
 
 ## Suggested order
 
-1. Restructure: move Neon Racer into `/neon-racer/` and put a plain 2D link page at the root.
-   Shippable on its own.
-2. Build the host: one page owning the renderer, VR session, input and audio, plus the
-   experiment contract and fade-switching. Prove it with two tiny test experiments.
-3. Refactor Neon Racer to the contract (keeping `/neon-racer/index.html` working alone).
-4. Build the engine: reading pages, text panels, link buttons, image walls.
-5. Make the hub in VR: the root `index.html` read by the engine, with chery-winder styling.
-6. Build the chery-winder experiment: point the engine at the Pages copy and add page-type
+1. Restructure: move Neon Racer into `/neon-racer/`, add a Back to hub link, and put the 2D
+   hub (tiles) at the root. Shippable on its own.
+2. Style the 2D hub with chery-winder.com's CSS/JS and a background.
+3. Build the engine: VR entry, reading pages, text panels, link buttons, image walls.
+4. Add the VR hub: the ENTER VR button on the 2D hub, with the engine reading `index.html`.
+5. Build the chery-winder experiment: point the engine at the Pages copy and add page-type
    handling.
-7. Build the doodads: wrap the dynamic backgrounds and canvas demos one at a time.
-8. Extras: PDF viewer, resuming your spot after an exit, more `data-vr` hints.
+6. Build the doodads: wrap the dynamic backgrounds and canvas demos one at a time.
+7. Extras: PDF viewer, resuming your spot after an exit, more `data-vr` hints.
 
 ## Decisions so far
 
 - Repo name: `vibe-vr-sandbox`.
 - chery-winder content is read from the GitHub Pages copy; Dreamhost stays as the live site.
-- Stay in VR across hub, pages and experiments (single-page host).
+- Normal website first: 2D hub of tiles, each experiment on its own page. ENTER VR on the
+  hub is a secondary feature that opens the VR hub → chery-winder.com engine.
+- VR carries across pages only within the engine (hub ↔ chery-winder). No shared renderer
+  across experiments.
 - The hub reuses chery-winder.com's backgrounds and CSS/JS styling.
 
 ## Open questions
@@ -179,8 +190,7 @@ chery-winder doodads, add the PDF viewer and update the README.
 
 ## Neat VR ideas
 
-Future experiments for the sandbox. Each would be a module following the experiment
-contract.
+Future experiments for the sandbox. Each would be its own self-contained page.
 
 - **Infinite Neon Racer.** An endless version of Neon Racer: track generated ahead of you
   and dropped behind, with difficulty and speed ramping up. It reuses the spline, track and
