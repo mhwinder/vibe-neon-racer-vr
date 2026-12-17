@@ -1,7 +1,7 @@
 # Planning: from Neon Racer to a WebXR experiment hub
 
-Status: Phases 1–4 built and merged. **Phase 5: Warp Grid built** on the branch; next is a
-Quest test and tuning, then the hub's ENTER VR button.
+Status: Phases 1–4 built and merged; Warp Grid merged. **Bubble Breeze built** on the branch.
+Next: Quest tuning, Aquarium, Old Index, and the hub's ENTER VR button.
 
 ## Goal
 
@@ -473,9 +473,19 @@ transition and canvas panels with keyboard input.
       PDF.js in-VR viewer if you want it.
 - [ ] **[Claude]** Check Warp Grid picks up each page's gradient (the person pages use the
       default blue one from `site_style.css`; the two link lists use red-orange → purple).
-- [ ] **[Claude]** The other three environments, one at a time: Bubble Breeze, Aquarium,
-      Old Index. Each gets a **[You]** tuning pass on the Quest.
-- [ ] **[Claude]** Background demo pages switch the environment instead of opening a panel.
+- [x] **[Claude]** **Bubble Breeze** (`engine/src/environments/bubble-breeze.js`): 520
+      white-ringed bubbles (0.35–1.05 m, the original's 10–30 px with its 5 px border) in
+      the space from 3.6 m to 24 m around you. They ride a breeze that sways in strength on
+      the original's timer, big ones faster, with the breeze's heading slowly turning so they
+      circle you; they fade at the edges of the space and near you, and wrap back in
+      upwind. Hold a trigger to blow a gust along your ray.
+- [ ] **[You]** Tune Bubble Breeze on the Quest (count, sizes, speed, gust).
+- [ ] **[Claude]** Aquarium, then Old Index. Each gets a **[You]** tuning pass.
+- [x] **[Claude]** Background demo pages (`animated_bg.html`, `breeze_bg.html`, and later
+      `canvas/aqua_bg.html`, `canvas/index_bg.html`) switch the environment instead of
+      opening a panel, with the page title, BACK and "The original" (opens in the browser).
+- [x] **[Claude]** Links and pictures pointing at www.chery-winder.com (the 404 page's)
+      are read from the Pages copy, so they stay in VR and the pictures load.
 - [ ] **[Claude]** Go through every demo on `javascript_index.html` on its panel; map extra
       keys (the platformer's Q/W/A/S/D shooting) to controller buttons where needed.
 - [ ] **[Both]** Add `data-vr` hints to chery-winder pages only where the guessing is wrong

@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { read, linkKind, DEFAULT_PALETTE } from './reader.js';
 import { buildLayout, L } from './layout.js';
 import { buttonPanel, messagePanel, titlePanel } from './panels.js';
-import { environmentFor } from './environments/index.js';
+import { environmentFor, hasEnvironment } from './environments/index.js';
 import { AppHost, KEYS, keyFromEvent } from './apphost.js';
 
 const EYE_DESKTOP = 1.5;
@@ -110,7 +110,7 @@ function teardown(v, { keep = null } = {}) {
     if (it.mesh.parent) it.mesh.parent.remove(it.mesh);
     it.panel.dispose();
   }
-  if (v.kind === 'app') {
+  if (v.kind === 'app' || v.kind === 'environment') {
     app.close(); app.mesh.visible = false;
     for (const p of [appTitle, appOpenBtn]) if (p) { fixed.remove(p.mesh); p.dispose(); }
     appTitle = appOpenBtn = null;
@@ -118,6 +118,24 @@ function teardown(v, { keep = null } = {}) {
 }
 
 function show(page) {
+  if (page.kind === 'app' && hasEnvironment(page.bg && page.bg.script)) {
+    // A background's own demo page (breeze_bg.html, aqua_bg.html, ...): switch to its
+    // VR environment instead of showing the flat original on a panel.
+    backBtn.mesh.position.x = -0.3;
+    useEnvironment(page.bg);
+    view = { page, kind: 'environment', items: [], previews: [], minX: 0, maxX: 0 };
+    appTitle = titlePanel(page.title || 'Background', 1.2);
+    appTitle.mesh.position.set(0, -0.62, -2.05);
+    appTitle.mesh.rotation.x = -Math.atan2(0.62, 2.05);
+    fixed.add(appTitle.mesh);
+    appOpenBtn = buttonPanel('The original', { wM: 0.5, hM: 0.1, glyph: '↗', glyphColor: '#555' });
+    appOpenBtn.mesh.position.set(0.5, -1.0, -1.98);
+    appOpenBtn.mesh.rotation.x = -Math.atan2(1.0, 2.0);
+    fixed.add(appOpenBtn.mesh);
+    view.items.push({ panel: appOpenBtn, mesh: appOpenBtn.mesh, action: { type: 'browser', href: page.url }, redraw: appOpenBtn.redraw, fixed: true });
+    scroll = 0; scrollVel = 0;
+    return;
+  }
   if (page.kind === 'app') {
     if (!env) useEnvironment(null); // opened straight onto a demo: use the default environment
     view = { page, kind: 'app', items: [], previews: [], minX: 0, maxX: 0 };

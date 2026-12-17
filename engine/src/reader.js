@@ -17,6 +17,20 @@ const BACKGROUNDS = ['animated_bg.js', 'breeze_bg.js', 'bouncing_box.js', 'index
 const SKIP = [
   /\/archive\/undergrad\//,   // the old college website and the UNH Wildlife Society site
 ];
+// Sites with an identical copy on GitHub Pages. Links and pictures pointing at
+// them are read from the copy instead, so they stay inside VR and the pictures
+// load (Dreamhost doesn't let other sites use its images).
+const MIRRORS = [
+  ['https://www.chery-winder.com/', 'https://mhwinder.github.io/chery-winder.com/'],
+  ['http://www.chery-winder.com/', 'https://mhwinder.github.io/chery-winder.com/'],
+  ['https://chery-winder.com/', 'https://mhwinder.github.io/chery-winder.com/'],
+];
+export function mirror(url) {
+  if (!url) return url;
+  for (const [from, to] of MIRRORS) if (url.startsWith(from)) return to + url.slice(from.length);
+  return url;
+}
+
 export function skipped(href) { return SKIP.some((re) => re.test(String(href || ''))); }
 
 const cache = new Map(); // url -> Promise<page>
@@ -58,7 +72,7 @@ async function fetchPage(url) {
 }
 
 export function parse(doc, url, html = '') {
-  const abs = (h) => { try { return new URL(h, url).href; } catch (e) { return null; } };
+  const abs = (h) => { try { return mirror(new URL(h, url).href); } catch (e) { return null; } };
   const page = {
     url, html,
     title: clean(doc.title) || url.split('/').pop(),

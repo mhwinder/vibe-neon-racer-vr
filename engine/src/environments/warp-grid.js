@@ -12,6 +12,7 @@
 // the trigger and the wave speeds up. The page's gradient is the sky behind.
 
 import * as THREE from 'three';
+import { createSky } from './sky.js';
 
 const DOME_R = 17;          // m
 const CELL = 1.0;           // panel size (m), like the original's 100 px box
@@ -28,27 +29,8 @@ export function createWarpGrid(scene, { palette }) {
   scene.add(group);
 
   // ── Sky: the page gradient ──
-  const cA = new THREE.Color(palette[0]), cB = new THREE.Color(palette[1]);
-  const fromA = cA.clone(), fromB = cB.clone(), toA = cA.clone(), toB = cB.clone();
-  let blend = 1;
-  const skyMat = new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false,
-    uniforms: { cA: { value: cA }, cB: { value: cB } },
-    vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-    fragmentShader: `
-      uniform vec3 cA; uniform vec3 cB; varying vec3 vDir;
-      void main(){
-        // "linear-gradient(to top right, A, B)": A low on the left, B high on the right
-        float side = dot(normalize(vDir.xz + 1e-4), vec2(0.7071, -0.7071)) * (1.0 - abs(vDir.y));
-        float t = clamp(0.5 + 0.6 * vDir.y + 0.25 * side, 0.0, 1.0);
-        vec3 c = mix(cA, cB, smoothstep(0.0, 1.0, t));
-        gl_FragColor = vec4(c, 1.0);
-        #include <colorspace_fragment>
-      }`,
-  });
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(60, 48, 24), skyMat);
-  sky.renderOrder = -10;
-  group.add(sky);
+  const sky = createSky(palette);
+  group.add(sky.mesh);
 
   // ── The panels ──
   // Rows of constant elevation; each row has as many panels as fit its circumference.
@@ -176,12 +158,7 @@ export function createWarpGrid(scene, { palette }) {
     count,
     update(dt, time, pointers = [], centre = null) {
       if (centre) group.position.copy(centre);
-      // palette blend
-      if (blend < 1) {
-        blend = Math.min(1, blend + dt / 1.2);
-        const k = blend * blend * (3 - 2 * blend);
-        cA.copy(fromA).lerp(toA, k); cB.copy(fromB).lerp(toB, k);
-      }
+      sky.update(dt);
       // wave: faster while a trigger is held
       const pressed = pointers.some((p) => p.pressed);
       speed += ((pressed ? 3.5 : 1) - speed) * Math.min(1, dt * 3);
@@ -215,14 +192,10 @@ export function createWarpGrid(scene, { palette }) {
         n++;
       }
     },
-    setPalette(p) {
-      fromA.copy(cA); fromB.copy(cB);
-      toA.set(p[0]); toB.set(p[1]);
-      blend = 0;
-    },
+    setPalette(p) { sky.setPalette(p); },
     dispose() {
       scene.remove(group);
-      sky.geometry.dispose(); skyMat.dispose();
+      sky.dispose();
       geo.dispose(); base.dispose(); mat.dispose();
     },
   };

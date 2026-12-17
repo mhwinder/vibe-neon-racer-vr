@@ -10,17 +10,23 @@
 
 import { createGradientSky } from './gradient-sky.js';
 import { createWarpGrid } from './warp-grid.js';
+import { createBubbleBreeze } from './bubble-breeze.js';
 
 // Background script name → environment factory.
-// To come: 'breeze_bg.js' → Bubble Breeze, 'aqua_bg.js' → Aquarium,
-// 'index_bg.js' → Old Index. Until then they use the gradient sky.
+// To come: 'aqua_bg.js' → Aquarium, 'index_bg.js' → Old Index. Until then
+// they use the gradient sky.
 const BY_SCRIPT = {
   'animated_bg.js': createWarpGrid,
-  'breeze_bg.js': createGradientSky,
+  'breeze_bg.js': createBubbleBreeze,
   'aqua_bg.js': createGradientSky,
   'index_bg.js': createGradientSky,
 };
 const DEFAULT = createWarpGrid;
+
+/** Does this background script have a VR environment of its own? */
+export function hasEnvironment(script) {
+  return !!script && Object.prototype.hasOwnProperty.call(BY_SCRIPT, script);
+}
 
 export function environmentFor(script) {
   return BY_SCRIPT[script] || DEFAULT;
