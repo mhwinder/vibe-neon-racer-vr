@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+  <title>VR Site Engine</title>
+  <meta name="description" content="Reads ordinary web pages and shows them in VR as a drum of panels." />
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #000;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+    #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; cursor: grab; }
+    #overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 10;
+      background: linear-gradient(to top right, rgba(255,68,68,0.85), rgba(119,51,255,0.85)); }
+    #overlay.hidden { display: none; }
+    .card { max-width: 560px; margin: 20px; padding: 28px 34px; text-align: center; background: rgba(255,255,255,0.72); border-radius: 8px; }
+    h1 { margin: 0 0 6px; font-size: 34px; }
+    p { margin: 6px 0 18px; color: #222; }
+    button { font: inherit; font-size: 20px; font-weight: bold; letter-spacing: 2px; padding: 12px 30px; margin: 6px; cursor: pointer;
+      color: #fff; background: #7733ff; border: 0; border-radius: 25px; box-shadow: 0 4px 16px rgba(60,0,120,0.35); }
+    button:hover:not(:disabled) { background: #5a1fe0; }
+    button.alt { background: rgba(255,255,255,0.8); color: #3a1a9a; font-size: 15px; }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    #xr-status { font-size: 14px; color: #333; margin-top: 12px; }
+    .keys { margin-top: 14px; font-size: 13px; color: #333; line-height: 1.6; text-align: left; }
+    a { color: #3a1a9a; }
+    #hud { position: fixed; left: 10px; bottom: 8px; z-index: 5; font-size: 12px; color: rgba(255,255,255,0.85);
+      text-shadow: 0 0 4px #000; display: none; }
+    body.desktop #hud { display: block; }
+    #hud a { color: #fff; }
+  </style>
+  <script type="importmap">
+    { "imports": { "three": "../vendor/three/three.module.js" } }
+  </script>
+</head>
+<body>
+  <canvas id="c" tabindex="0"></canvas>
+  <div id="overlay">
+    <div class="card">
+      <h1>VR Site Engine</h1>
+      <p>Web pages as a drum of panels around you. Pictures run off to the side: turn the drum to see them.</p>
+      <button id="enter-vr" disabled>ENTER VR</button><br />
+      <button id="enter-desktop" class="alt">EXPLORE ON DESKTOP</button>
+      <div id="xr-status">Checking for a headset…</div>
+      <div class="keys">
+        <b>VR:</b> point and pull the trigger to open · thumbstick or grip-and-drag turns the drum · B / Y back<br />
+        <b>Desktop:</b> drag or scroll to turn the drum · right-drag to look around · click to open · Esc back
+      </div>
+      <p style="margin:14px 0 0"><a id="exit-2d" href="../index.html">View this page in 2D</a></p>
+    </div>
+  </div>
+  <div id="hud">Drag / scroll: turn the drum · right-drag: look · click: open · Esc: back · <a id="exit-2d-hud" href="../index.html">2D page</a></div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

@@ -18,6 +18,7 @@ everything also runs on a desktop for testing.
 ```
 index.html            the hub: a tile per experiment
 shared/sandbox.css    tweaks on top of chery-winder.com's CSS for the hub and intro pages
+engine/               the VR site engine: /engine/?page=<url> shows any page in VR
 engine/templates/     about.html, the starter intro page for new experiments
 vendor/three/         three.js r187 (MIT), shared
 neon-racer/           Neon Racer: index.html, src/, about.html, docs/, DESIGN.md

@@ -1,7 +1,7 @@
 # Planning: from Neon Racer to a WebXR experiment hub
 
-Status: **Phase 2 done and merged** (tracks survived the move). **Phase 3 built** on the
-branches; next is your check on desktop, phone and Quest, then merging both repos.
+Status: Phases 1–3 done and merged. **Phase 4 (the VR site engine) built** on the branch;
+next is a Quest test.
 
 ## Goal
 
@@ -156,7 +156,7 @@ directly.)
 |---|---|
 | Standard pages (text, photo grids) | Text panels plus a wall or carousel of image tiles. The consistent page format keeps the parser simple. Images are already web sized, but the engine only loads the tiles you can see. |
 | Link-list pages | A column of buttons with an icon picked from the URL (YouTube, GitHub, PDF, internal page). Internal links load the page into the scene without leaving VR. |
-| Canvas demo pages | Links that exit to the browser, like YouTube. Favourites can be remade natively in VR later, as environments or experiments of their own. |
+| Canvas demo pages | **Shown on one panel in front of you, keeping the environment of the page you came from.** The page runs in a hidden iframe built from its own HTML; the engine drives its animation frames (so it keeps running inside an immersive session) and shows its biggest `<canvas>` as a live texture. The controller ray on the panel becomes mouse events at that spot; sticks become arrow keys and A/X becomes Space. Pages with no canvas (made of page elements) offer **Open in browser**. |
 | Dynamic backgrounds | **Replaced, not copied.** The engine looks at which background script the page loads (e.g. `javascript/animated_bg.js`) and builds its own native three.js VR environment inspired by it. See "VR environments" below. |
 | YouTube / GitHub links | These leave VR. Trigger ends the VR session and opens the link in the normal Quest browser. **Back** returns to the VR page, and ENTER VR resumes at the same panel because the URL remembers your spot. Opening a new tab while staying in VR may be blocked as a popup, so test it on the headset. |
 | Resume PDF | Read it in VR with PDF.js, which turns pages into a document you page through. This adds about 1 MB to `vendor/`. It could also exit to the Quest browser's own PDF viewer, which needs checking on the headset. Both can be offered. |
@@ -221,15 +221,15 @@ stops, so the page gets slower each time it's resized. Each loop also calls
 
 | Demo | Draws with | Input | In VR |
 |---|---|---|---|
-| `canvas/dot_cluster.html` | canvas 2D, fixed 800×480, `setInterval` | none | Exit to browser. |
-| `canvas/lightening.html`, `lightening_deluxe.html` | canvas 2D, 800×480, `setInterval` | none | Exit to browser. |
-| `canvas/uconn/he_cone_animation.html` | canvas 2D, 800×480 | none | Exit to browser. |
-| `canvas/uconn/trajectory.html` | canvas 2D, 800×480 | form inputs + Compute button | Exit to browser. |
-| `canvas/html_platformer/platformer.html` | canvas 2D | keyboard (arrows to move, Q/W/A/S/D to shoot) | Exit to browser. |
-| `canvas/maze_of_apocrypha/maze.html` | canvas 2D (`testing/` has an old three.js 3D view) | keyboard | Exit to browser. Also the seed for a "Maze" experiment. |
-| `vibes/first.html` | p5.js canvas, loaded from cdnjs | none | Exit to browser. |
-| `vibes/warped_paragraph.html` | **DOM text** | mouse/touch | Exit to browser. Could be remade in VR as its own thing. |
-| `vibes/vibes_racer.html` | three.js r160 from unpkg | keyboard (A/D) | Neon Racer's ancestor. Leave it as an exit-to-browser link. |
+| `canvas/dot_cluster.html` | canvas 2D, fixed 800×480, `setInterval` | none | Panel. Tested. |
+| `canvas/lightening.html`, `lightening_deluxe.html` | canvas 2D, 800×480, `setInterval` | none | Panel. |
+| `canvas/uconn/he_cone_animation.html` | canvas 2D, 800×480 | none | Panel. |
+| `canvas/uconn/trajectory.html` | canvas 2D, 800×480 | form inputs + Compute button | Panel, but the form isn't shown: use Open in browser. |
+| `canvas/html_platformer/platformer.html` | canvas 2D | keyboard (arrows to move, Q/W/A/S/D to shoot) | Panel. Stick moves (tested on desktop: keys reach it); shooting keys aren't mapped to buttons yet. |
+| `canvas/maze_of_apocrypha/maze.html` | canvas 2D (`testing/` has an old three.js 3D view) | keyboard | Panel (stick → arrows). Also the seed for a "Maze" experiment. |
+| `vibes/first.html` | p5.js canvas, loaded from cdnjs | none | Panel. |
+| `vibes/warped_paragraph.html` | **DOM text** | mouse/touch | No canvas: offers Open in browser. Could be remade in VR as its own thing. |
+| `vibes/vibes_racer.html` | three.js r160 from unpkg | keyboard (A/D) | Panel, if its WebGL canvas copies into a texture; check on the headset. |
 | `bouncing_box.html`, `breeze_bg.html`, `animated_bg.html` | DOM divs | — | The backgrounds above on a blank page. |
 
 None of the original background code runs in VR: each background gets a VR environment
@@ -282,6 +282,30 @@ the background for the flat pages of every experiment: the hub and each `about.h
 load `animated_bg.js` and `site_style.css` from the chery-winder.com Pages copy, so the VR
 engine picks Warp Grid for them automatically. Because every experiment page will run it,
 **fix `animated_bg.js` first** (the load error and the loops that stack up on resize).
+
+### Drum layout
+
+Each content page becomes a **drum**: a horizontal strip wrapped around you at 2.5 m, read left
+to right where the 2D site reads top to bottom.
+
+- **Hero** (the first big picture) sits **left of centre**.
+- **Centre, in front of you:** the title, then the text in columns (about 0.95 m wide, a new
+  column when one gets too tall), then the link icons, family pictures or experiment tiles
+  in a row. On the home page the four family pictures are treated like link icons and stay
+  centred. Link-list pages get a column of buttons per section.
+- **Pictures** carry on to the **right, two tall**, as far as they need to, curving round
+  the drum.
+- **Turning the drum:** thumbstick left/right, or grip and drag with either hand; on the
+  desktop, drag or scroll. It stops when the hero or the last picture is in front of you.
+  Panels fade out as they go behind you; pictures load as they come round.
+- **Link previews:** each card or icon that leads to another page has a simplified preview
+  of that page floating far away above it: the destination's gradient, its hero picture,
+  its title and a ghost of its layout. Picking the link (or the preview) fades the current
+  page out and flies the preview in, then the new page fades in around you.
+- **Canvas pages** (demos) go on one panel in front of you, with BACK and Open in browser
+  under it, and keep the environment of the page you came from.
+- **BACK** sits low in front of you (B / Y, or Esc on the desktop). The URL's `?page=`
+  always holds the current page, so leaving VR for a link and coming back resumes there.
 
 ### Optional `data-vr` hints
 
@@ -381,22 +405,30 @@ works and can be merged to `main`.
 
 ### Phase 4: The VR site engine
 
-- [ ] **[Claude]** Shared basics in `/engine/`: renderer setup, ENTER VR button, controller
-      laser pointer with trigger to click, fade to black, and a desktop fallback (mouse look
-      and click) so it can be tested without a headset.
-- [ ] **[Claude]** Panels: text panel (from Neon Racer's `ui3d.js` canvas panels), image tile
-      that loads only when visible, and link button with an icon chosen from the URL.
-- [ ] **[Claude]** Page reader: fetch a page, parse it, resolve relative links, and pick out
-      the title, text blocks, images, galleries, link lists and `data-vr` hints.
-- [ ] **[Claude]** Layout: arrange those pieces around the viewer (text in front, galleries
-      as curved walls, links as columns).
-- [ ] **[Claude]** Navigation: internal links load the next page in VR with a fade; a back
-      button; leaving a page unloads its panels and textures, and swaps the environment if the next page's
-      background is different.
-- [ ] **[Claude]** Leaving VR: `data-vr="launch"` and outside links (YouTube, GitHub) end the
-      session first, then open the link. Remember the current page in the URL so ENTER VR
-      resumes there.
-- [ ] **[You]** Test on the Quest: readability, pointer feel, loading speed.
+Built in `/engine/` (`index.html` plus `src/`): open `/engine/?page=<url>`, then ENTER VR or
+EXPLORE ON DESKTOP. Tested on the desktop and in an emulated Quest 3 (Meta's IWER runtime):
+pointing and the trigger, the thumbstick, grip-drag, B to go back, link previews, the zoom-in
+transition and canvas panels with keyboard input.
+
+- [x] **[Claude]** Shared basics: renderer, ENTER VR, controller laser pointers with trigger
+      to click, fade to black, and a desktop mode (drag/scroll the drum, right-drag to look,
+      click, Esc for back).
+- [x] **[Claude]** Panels (`src/panels.js`): text columns, titles, pictures that load as they
+      come round, link icons, photo cards, buttons and link previews, all canvas-drawn in
+      chery-winder's translucent-white style.
+- [x] **[Claude]** Page reader (`src/reader.js`): chery-winder's classes and the sandbox's
+      `data-vr` hints; sorts pages into content, canvas (app) and open-in-browser.
+- [x] **[Claude]** Drum layout (`src/layout.js`), as described under "Drum layout".
+- [x] **[Claude]** Navigation: fade and preview zoom, back history (kept for the browser tab,
+      so it survives a trip out to YouTube), unloading on page change, environment swap or
+      palette blend by background.
+- [x] **[Claude]** Canvas pages on a panel (`src/apphost.js`).
+- [x] **[Claude]** Leaving VR: launch links, other sites and PDFs end the session, then open.
+- [x] **[Claude]** Placeholder environment (`src/environments/`): the page's gradient as a sky
+      dome with floor rings, behind the interface Warp Grid will use.
+- [ ] **[You]** Test on the Quest: readability at 2.5 m, pointer feel, drum turning speed,
+      loading speed, previews, a few canvas demos.
+- [ ] **[Claude]** Tune from your notes.
 
 ### Phase 5: The VR hub
 
@@ -423,7 +455,8 @@ works and can be merged to `main`.
 - [ ] **[Claude]** Check Warp Grid picks up each page's gradient (the person pages use the
       default blue one from `site_style.css`; the two link lists use red-orange → purple).
 - [ ] **[Claude]** More environments, one at a time: Bubble Breeze (`breeze_bg.js`) next.
-- [ ] **[Claude]** Demo links on `javascript_index.html` exit to the browser.
+- [ ] **[Claude]** Go through every demo on `javascript_index.html` on its panel; map extra
+      keys (the platformer's Q/W/A/S/D shooting) to controller buttons where needed.
 - [ ] **[Both]** Add `data-vr` hints to chery-winder pages only where the guessing is wrong
       (push to the chery-winder.com repo and upload to Dreamhost).
 - [ ] **[You]** Test on the Quest, including a **memory check**: browse 20+ pages back and
@@ -451,7 +484,9 @@ works and can be merged to `main`.
   `animated_bg.js`.
 - The flat pages of every experiment (hub, `about.html`) use `animated_bg` with the
   `javascript_index.html` gradient.
-- Canvas demos exit to the browser rather than being shown in VR.
+- Content pages are drums read left to right: hero left, text and links centred, pictures
+  two tall to the right. Links show far-off previews of where they go.
+- Canvas pages show on one panel in front of you and keep the previous environment.
 - Normal website first: 2D hub of tiles, each experiment on its own page. ENTER VR on the
   hub is a secondary feature that opens the VR hub → chery-winder.com engine.
 - VR carries across pages only within the engine (hub ↔ chery-winder). No shared renderer
