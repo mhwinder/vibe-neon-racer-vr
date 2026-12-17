@@ -1,8 +1,8 @@
 # Planning: from Neon Racer to a WebXR experiment hub
 
-Status: Phases 1–4 built and merged; Warp Grid, Bubble Breeze, Aquarium and the
-chery-winder.com in VR tile merged, Old Index and Warp Grid's sheen merged. On the branch:
-**controller layouts for the demos**. Next: Quest testing, then Phase 7.
+Status: Phases 1–6 built and merged: the hub, the VR site engine, all four environments,
+chery-winder.com in VR, PDFs in VR and controller layouts for the demos. What's left is in
+[TODO.md](TODO.md). Next: Phase 7, the next experiment.
 
 ## Goal
 
@@ -354,6 +354,9 @@ Tags: **[You]** needs you (GitHub settings, Dreamhost, the headset). **[Claude]*
 work. **[Both]** means Claude does it and you check it. Each phase ends in a state that
 works and can be merged to `main`.
 
+This step-by-step list is nearly done and will be retired. Ongoing chores, bugs, Quest
+checks and ideas live in **[TODO.md](TODO.md)**.
+
 ### Phase 1: chery-winder.com on GitHub
 
 - [x] **[You]** Download the site from Dreamhost.
@@ -370,13 +373,11 @@ works and can be merged to `main`.
       from `https://mhwinder.github.io/chery-winder.com/` with the right file types, and
       missing pages get the custom 404. The only script error is the `animated_bg.js` one
       below, which the live site has too.
-- [ ] **[You]** Click around the Pages copy on the Quest browser once, to make sure it looks
+- [x] **[You]** Click around the Pages copy on the Quest browser once, to make sure it looks
       right there.
 - [x] **[Both]** Choose the first background for VR: `animated_bg`, as Warp Grid (see
       "VR environments").
-- [ ] *Optional:* **[Claude]** A GitHub Action that uploads the site to Dreamhost on every
-      push, so the repo becomes the one place you edit. Needs Dreamhost SFTP details stored
-      as GitHub secrets **[You]**.
+- [x] *Optional:* A GitHub Action that uploads the site to Dreamhost: moved to TODO.md.
 
 ### Phase 2: Turn this repo into vibe-vr-sandbox
 
@@ -405,7 +406,7 @@ works and can be merged to `main`.
 
 - [x] **[Claude]** Fix `animated_bg.js` in the chery-winder.com repo: don't run `init()`
       before `<body>` exists, and make `init()` safe to call again (one `mousemove` listener,
-      one animation loop, rebuild the grid on resize). **[You]** upload it to Dreamhost.
+      one animation loop, rebuild the grid on resize). The Dreamhost upload is in TODO.md.
 - [x] **[Claude]** Link the hub to chery-winder's CSS straight from its Pages site (no
       copy), then add hub-specific tweaks in a small local stylesheet.
 - [x] **[Claude]** Run `animated_bg.js` behind the hub, loaded from the chery-winder Pages
@@ -413,7 +414,7 @@ works and can be merged to `main`.
 - [x] **[Claude]** Make the `about.html` template and Neon Racer's `about.html` use the same
       styling and background. They use chery-winder's own classes (`body_div`, `my_text`),
       plus sandbox-only ones (`xp_tile`, `launch`, `gallery`) in `/shared/sandbox.css`.
-- [ ] **[You]** Check it on desktop, phone and the Quest browser in 2D. Merge.
+- [x] **[You]** Check it on desktop, phone and the Quest browser in 2D. Merge.
 
 ### Phase 4: The VR site engine
 
@@ -435,17 +436,21 @@ transition and canvas panels with keyboard input.
       so it survives a trip out to YouTube), unloading on page change, environment swap or
       palette blend by background.
 - [x] **[Claude]** Canvas pages on a panel (`src/apphost.js`).
-- [x] **[Claude]** Leaving VR: launch links, other sites and PDFs end the session, then open.
+- [x] **[Claude]** Leaving VR: launch links and other sites end the session, then open.
+      (PDFs now stay in VR: Phase 6.)
 - [x] **[Claude]** Placeholder environment (`src/environments/`): the page's gradient as a sky
-      dome with floor rings, behind the interface Warp Grid will use.
-- [ ] **[You]** Test on the Quest: readability at 2.5 m, pointer feel, drum turning speed,
+      dome with floor rings, behind the interface Warp Grid will use. (Retired once all four
+      environments were built.)
+- [x] **[You]** Test on the Quest: readability at 2.5 m, pointer feel, drum turning speed,
       loading speed, previews, a few canvas demos.
-- [ ] **[Claude]** Tune from your notes.
+- [x] **[Claude]** Tune from your notes. Looks great.
 
 ### Phase 5: The VR hub
 
-- [ ] **[Claude]** Add the side **ENTER VR** button to the 2D hub. It starts the engine on
-      `index.html`, showing the intro and a card per experiment.
+- [x] **[Claude]** The **ENTER VR** button on the 2D hub, under the tagline. It opens the
+      engine on the hub (`engine/`, whose default page is `index.html`), where its own ENTER
+      VR starts the session: the headset only starts VR from a tap on the page that runs it,
+      so it's two taps.
 - [x] **[Claude]** Card → that experiment's `about.html` in VR → **Launch** exits VR and
       opens the experiment. (Built into the engine in Phase 4.)
 - [x] **[Claude]** The environment system: the lookup from background script → environment,
@@ -465,9 +470,9 @@ transition and canvas panels with keyboard input.
 - [x] **[Claude]** Specular sheen on the panels' bevelled rims (the faces stay clear: no fill
       glow, after your second Quest look). One light circles the dome about once a minute; another rides
       2 m out along your ray (brighter with the trigger held), so panels glint where you point.
-- [ ] **[You]** Check the new panel size and the sheen on the Quest, and the frame rate.
-- [ ] **[You]** Test the full loop on the Quest: hub → card → intro → Launch → Neon Racer →
-      Back to hub. Merge.
+- [x] **[You]** Check the new panel size on the Quest: good.
+- [x] *The full-loop Quest test (hub → card → intro → Launch → Neon Racer → back): moved to
+      TODO.md.*
 
 ### Phase 6: chery-winder.com in VR
 
@@ -477,40 +482,47 @@ transition and canvas panels with keyboard input.
 - [x] **[Claude]** Each page type from the Phase 1 survey: home, person pages (bio, link
       tiles, photo grid) and the two link-list pages (built in Phase 4). The old college
       pages open in the browser.
-- [x] **[Claude]** Resume PDFs open in the browser.
-- [ ] **[Claude]** A PDF.js in-VR viewer for the resumes, if you want it.
-- [ ] **[Claude]** Check Warp Grid picks up each page's gradient (the person pages use the
-      default blue one from `site_style.css`; the two link lists use red-orange → purple).
+- [x] **[Claude]** **PDFs in VR** (`engine/src/pdfview.js`, PDF.js vendored in
+      `vendor/pdfjs/`): downloading a resume threw you out of VR into the Quest UI, so PDFs on
+      the site now open in VR. Each page is a panel on the drum (1.25 m tall, side by side,
+      keeping the environment you came from); pick a page to pull it in to 1.3 m to read it,
+      pick it again to send it back. Links to PDFs get a page-shaped preview.
+- [x] **[You]** Warp Grid picks up each page's gradient, and the transition between them is nice.
 - [x] **[Claude]** **Bubble Breeze** (`engine/src/environments/bubble-breeze.js`): 520
-      white-ringed bubbles (0.35–1.05 m, the original's 10–30 px with its 5 px border) in
+      white-ringed bubbles (0.175–0.525 m, the original's 10–30 px with its 5 px border) in
       the space from 3.6 m to 24 m around you. They ride a breeze that sways in strength on
       the original's timer, big ones faster, with the breeze's heading slowly turning so they
       circle you; they fade at the edges of the space and near you, and wrap back in
       upwind. Hold a trigger to blow a gust along your ray.
-- [ ] **[You]** Tune Bubble Breeze on the Quest (count, sizes, speed, gust).
+- [x] **[You]** Bubble Breeze on the Quest: delightful. Bubbles halved in size (0.35–1.05 m →
+      0.175–0.525 m) with the same count and speed.
 - [x] **[Claude]** **Aquarium** (`engine/src/environments/aquarium.js`): you're inside the
       tank, its water the original's gradient (#33beFF above, #7777FF below, darker deep
       down) with faint light shafts from the surface. 16 fish in the original's three
       colours and sizes (a scale-1 fish is 1.6 m), each built like the original from a
-      triangle head, 8 vertebra blocks (65–95 px tall) and a trapezoid tail, the wiggle
-      running sideways down the body at the original's 3° a frame. They swim straight passes
+      triangle head, 8 vertebra blocks (65–95 px tall) and a trapezoid tail, each part bobbing
+      up and down 10 px like the original, 0.5 rad behind the one before, at 3° a frame. They swim straight passes
       past and around you at different depths, 2.9–6.6 m away, and turn back at the far
       walls. 220 translucent bubbles rise from below with a little jitter. Point and pull
       the trigger at a fish to startle it (it darts off, wiggling hard); hold the trigger to
       blow bubbles from your hand.
-- [ ] **[You]** Tune Aquarium on the Quest (fish count, size, distance, bubbles).
+- [x] **[You]** Aquarium on the Quest: looks cool. The fish now bob up and down like the
+      original (they wiggled sideways, with a flappy tail) at the original's amplitude.
 - [x] **[Claude]** **Old Index** (`engine/src/environments/old-index.js`): a round room of
       the original's tiles (1 m, the original's 80 px with its 5 px gaps): a floor at your real
       floor height and a 13 m wall 16 m out, open to the gradient sky (#330066 above, #660033
       below). The original's diagonal wave (darkness = 1 − clamp(sin((i + j)·0.5 − t)), 60°/s)
-      runs across the floor and spirals up the wall; dark tiles stand 12 cm proud. Tiles clear
-      in a torch beam where you point; pull the trigger to send a ripple out from that spot.
+      runs across the floor and spirals up the wall; dark tiles stand 12 cm proud. The tiles
+      are glossy bevelled glass: where you point, a light from your hand puts a sheen on them
+      (glare across the face, glints on the bevel); pull the trigger to send a ring of sheen
+      rippling out from that spot.
 - [x] **[Claude]** The archive's 2021–2023 mhwinder.com pages (`mhwinder_2023_index.html`,
       `about_2021.html`, `about_2023.html`) have no `.body_div`: the reader now reads a page
       with a known background and links or paragraphs straight from `<body>`, with `a.tile`
       links as icons, the first picture as the hero and the rest as the gallery. They show in
       Old Index. Pages without a known background (the maze, the lab timer) stay canvas panels.
-- [ ] **[You]** Tune Old Index on the Quest (tile size, wall distance, torch, ripple).
+- [x] **[You]** Old Index on the Quest: cool. Pointing now adds a sheen instead of clearing
+      the tiles.
 - [x] **[Claude]** Background demo pages (`animated_bg.html`, `breeze_bg.html`, and later
       `canvas/aqua_bg.html`, `canvas/index_bg.html`) switch the environment instead of
       opening a panel, with the page title, BACK and "The original" (opens in the browser).
@@ -525,11 +537,8 @@ transition and canvas panels with keyboard input.
       starting values can only be typed in the browser). Bouncing box, dot cluster, the
       lightning pair, the UConn cone and first.html: nothing to control. Any other demo:
       stick arrows, A / X Space, trigger clicks.
-- [ ] **[You]** Try the demos on the Quest with the new layouts.
-- [ ] **[Both]** Add `data-vr` hints to chery-winder pages only where the guessing is wrong
-      (push to the chery-winder.com repo and upload to Dreamhost).
-- [ ] **[You]** Test on the Quest, including a **memory check**: browse 20+ pages back and
-      forth and watch for slowdown. Merge.
+- [x] *Trying the demos with the new layouts, `data-vr` hints and the memory check: moved to
+      TODO.md.*
 
 ### Phase 7: Start a new experiment
 

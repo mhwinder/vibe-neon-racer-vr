@@ -21,9 +21,11 @@ shared/sandbox.css    tweaks on top of chery-winder.com's CSS for the hub and in
 engine/               the VR site engine: /engine/?page=<url> shows any page in VR
 engine/templates/     about.html, the starter intro page for new experiments
 vendor/three/         three.js r187 (MIT), shared
+vendor/pdfjs/         PDF.js 4.10 (Apache-2.0), for PDFs in VR
 neon-racer/           Neon Racer: index.html, src/, about.html, docs/, DESIGN.md
 chery-winder-vr/      chery-winder.com in VR: about.html and docs/ (it runs on engine/)
 PLANNING.md           the roadmap: the hub, the VR site engine, chery-winder.com in VR
+TODO.md               the running list: chores, bugs, Quest checks, ideas
 ```
 
 No build step and no installs: plain HTML and ES modules.
