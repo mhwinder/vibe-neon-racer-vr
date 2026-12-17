@@ -9,8 +9,9 @@
 // Here you stand in a round room of those tiles: a floor at your real floor
 // height and a wall 16 m out, open to the gradient sky above. The same wave
 // runs across the floor and climbs the wall in spirals. Dark tiles stand a
-// little proud of the surface. Where you point, the tiles clear away like a
-// torch beam; pull the trigger to send a ripple out from that spot.
+// little proud of the surface. The tiles are glossy, bevelled glass: where you
+// point, a light from your hand puts a sheen on them, glinting on their rims;
+// pull the trigger to send a ring of sheen rippling out from that spot.
 
 import * as THREE from 'three';
 import { createSky } from './sky.js';
@@ -21,7 +22,7 @@ const TILE = CELL * 70 / 80;   // tile without its gaps
 const WALL_R = 16;             // m
 const WALL_ROWS = 13;
 const WAVE_DEG_PER_S = 60;     // original: +1° a frame at 60 fps
-const TORCH_R = 1.6;           // m, tiles clear within this of where you point
+const TORCH_R = 2.6;           // m, the sheen's reach around where you point
 const RIPPLES = 6, RIPPLE_SPEED = 7, RIPPLE_LIFE = 3.2;
 const LIFT = 0.12;             // how far a dark tile stands proud (m)
 
@@ -63,29 +64,33 @@ export function createOldIndex(scene) {
     uniforms: {
       uWave: { value: 0 }, uTime: { value: 0 }, uFloor: { value: -1.6 },
       uRipple: { value: ripples }, uTorch: { value: torches },
+      uLight: { value: new THREE.Vector3(0, 0, 0) },   // the pointing hand, group-local
     },
     vertexShader: `
       attribute vec2 aCell; attribute vec3 aCentre; attribute float aKind;
       uniform float uWave; uniform float uTime; uniform float uFloor;
       uniform vec4 uRipple[${RIPPLES}]; uniform vec4 uTorch[2];
-      varying vec2 vUv; varying float vDark; varying float vFade;
+      varying vec2 vUv; varying float vDark; varying float vFade; varying float vShine;
+      varying vec3 vPos; varying vec3 vWorld; varying vec3 vNrm; varying vec3 vRight; varying vec3 vUp;
       void main(){
         vUv = uv;
         vec3 c = aCentre; c.y += uFloor;
         // the original: darkness = 1 − clamp(sin((i + j)·0.5 − t))
         float dark = 1.0 - clamp(sin((aCell.x + aCell.y) * 0.5 - uWave), 0.0, 1.0);
-        // where you point, the tiles clear
+        // where you point, a sheen
+        float shine = 0.0;
         for (int i = 0; i < 2; i++) {
           float d = distance(c, uTorch[i].xyz);
-          dark *= 1.0 - uTorch[i].w * (1.0 - smoothstep(${(TORCH_R * 0.35).toFixed(2)}, ${TORCH_R.toFixed(2)}, d));
+          shine = max(shine, uTorch[i].w * (1.0 - smoothstep(0.0, ${TORCH_R.toFixed(2)}, d)));
         }
-        // ripples from the trigger: an expanding ring of cleared tiles
+        // ripples from the trigger: an expanding ring of sheen
         for (int i = 0; i < ${RIPPLES}; i++) {
           float age = uTime - uRipple[i].w;
           if (age < 0.0 || age > ${RIPPLE_LIFE.toFixed(1)}) continue;
           float d = distance(c, uRipple[i].xyz) - age * ${RIPPLE_SPEED.toFixed(1)};
-          dark *= 1.0 - exp(-d * d / 1.2) * (1.0 - age / ${RIPPLE_LIFE.toFixed(1)});
+          shine = max(shine, exp(-d * d / 1.2) * (1.0 - age / ${RIPPLE_LIFE.toFixed(1)}));
         }
+        vShine = shine;
         vDark = dark;
         // fade the floor out towards the wall's foot and the wall towards its top
         vFade = aKind < 0.5 ? 1.0 : 1.0 - smoothstep(${(WALL_ROWS - 4).toFixed(1)}, ${WALL_ROWS.toFixed(1)}, aCentre.y);
@@ -93,17 +98,37 @@ export function createOldIndex(scene) {
         if (aKind < 0.5) { nrm = vec3(0.0, 1.0, 0.0); right = vec3(1.0, 0.0, 0.0); up = vec3(0.0, 0.0, -1.0); }
         else { nrm = -normalize(vec3(c.x, 0.0, c.z)); up = vec3(0.0, 1.0, 0.0); right = cross(up, nrm); }
         vec3 p = c + nrm * dark * ${LIFT.toFixed(2)} + right * position.x + up * position.y;
+        vPos = p; vWorld = (modelMatrix * vec4(p, 1.0)).xyz; vNrm = nrm; vRight = right; vUp = up;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
       }`,
     fragmentShader: `
-      varying vec2 vUv; varying float vDark; varying float vFade;
+      uniform vec3 uLight;
+      varying vec2 vUv; varying float vDark; varying float vFade; varying float vShine;
+      varying vec3 vPos; varying vec3 vWorld; varying vec3 vNrm; varying vec3 vRight; varying vec3 vUp;
       void main(){
         float a = vDark * vFade;
-        if (a < 0.004) discard;
         // a faint plum rim so dark tiles read against each other in the headset
         vec2 e = min(vUv, 1.0 - vUv);
         float rim = 1.0 - smoothstep(0.0, 0.05, min(e.x, e.y));
-        gl_FragColor = vec4(mix(vec3(0.0), vec3(0.45, 0.2, 0.55), rim * 0.6), a);
+        vec3 col = mix(vec3(0.0), vec3(0.45, 0.2, 0.55), rim * 0.6);
+        // Sheen: each tile is a sheet of glossy glass with a bevelled edge, lit from
+        // your hand. Glare across the face, bright glints on the bevel.
+        float s = 0.0;
+        if (vShine > 0.004) {
+          vec2 p = vUv - 0.5;
+          vec2 g = abs(p.x) > abs(p.y) ? vec2(sign(p.x), 0.0) : vec2(0.0, sign(p.y));
+          float bevel = smoothstep(0.34, 0.5, max(abs(p.x), abs(p.y)));
+          vec2 tilt = g * bevel * 1.3 + p * 0.4;
+          vec3 N = normalize(vNrm + vRight * tilt.x + vUp * tilt.y);
+          vec3 V = normalize(cameraPosition - vWorld);
+          vec3 L = normalize(uLight - vPos);
+          float spec = pow(max(dot(N, normalize(L + V)), 0.0), 30.0);
+          s = vShine * vFade * (0.22 + 0.5 * spec + 0.6 * spec * bevel);
+        }
+        float outA = a + s * (1.0 - a);
+        if (outA < 0.004) discard;
+        vec3 sheen = vec3(1.0, 0.86, 1.0);
+        gl_FragColor = vec4((col * a * (1.0 - s) + sheen * s) / outA, outA);
         #include <colorspace_fragment>
       }`,
   });
@@ -149,8 +174,9 @@ export function createOldIndex(scene) {
         if (!h) continue;
         if (k < 2) {
           const t = torches[k++];
-          t.w += ((pressed ? 1 : 0.85) - t.w) * Math.min(1, dt * 8);
+          t.w += ((pressed ? 1 : 0.75) - t.w) * Math.min(1, dt * 8);
           t.x = h.x; t.y = h.y; t.z = h.z;
+          if (k === 1) u.uLight.value.copy(p.origin).sub(group.position);
         }
         if (pressed && !before) { ripples[nextRipple].set(h.x, h.y, h.z, time); nextRipple = (nextRipple + 1) % RIPPLES; }
       }

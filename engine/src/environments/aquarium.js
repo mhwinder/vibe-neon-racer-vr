@@ -8,7 +8,7 @@
 // crosses the screen, then turns back at a new height.
 //
 // Here you're inside the tank. The fish are built from the same parts as
-// blocks, with the wiggle running sideways down the body, and swim straight
+// blocks, with the original's wiggle (each part bobbing up and down 10 px), and swim straight
 // passes past and around you at different depths, turning back at the far
 // walls. Bubbles rise from below all around you. Point at a fish and pull the
 // trigger to startle it; hold the trigger to blow bubbles from your hand.
@@ -228,12 +228,12 @@ export function createAquarium(scene) {
         if (f.s > f.len) newPass(f, false);
         f.root.position.copy(f.start).addScaledVector(f.dir, f.s);
         f.root.position.y += Math.sin(time * 0.4 + f.speed * 7) * 0.15;
-        // The wiggle runs sideways down the body (faster when startled).
+        // The original's wiggle: each part bobs up and down 10 px on a sine wave
+        // 0.5 rad behind the one before it (faster when startled).
         const w = wiggle * (1 + f.startle);
-        f.head.position.z = Math.sin(w - FREQ) * OFFSET;
-        f.bones.forEach((b, i) => { b.position.z = Math.sin(w + i * FREQ) * OFFSET; });
-        f.tail.position.z = Math.sin(w + 8 * FREQ) * OFFSET;
-        f.tail.rotation.y = Math.cos(w + 8 * FREQ) * 0.25;
+        f.head.position.y = Math.sin(w - FREQ) * OFFSET;
+        f.bones.forEach((b, i) => { b.position.y = Math.sin(w + i * FREQ) * OFFSET; });
+        f.tail.position.y = Math.sin(w + 8 * FREQ) * OFFSET;
         // Grow in and shrink away at the far walls.
         const edge = Math.min(f.s, f.len - f.s);
         f.root.visible = edge > 0.05;

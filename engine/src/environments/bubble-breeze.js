@@ -20,8 +20,8 @@ const R_MIN = 3.6;          // keep clear of the drum of panels (2.5 m)
 const R_MAX = 24;           // edge of the space
 const Y_MIN = -7, Y_MAX = 13;
 const FADE = 3;             // fade distance at the edges (m), like the original's 100 px
-const SIZE_MIN = 0.35, SIZE_MAX = 1.05; // the original's 10–30 px
-const SPEED = 1.15;         // m/s per m of bubble size at the original's mean breeze
+const SIZE_MIN = 0.175, SIZE_MAX = 0.525; // the original's 10–30 px (halved after the first Quest look)
+const SPEED = 2.3;          // m/s per m of bubble size at the original's mean breeze (doubled with the halved sizes, so speeds stay the same)
 const TURN = 0.035;         // how fast the breeze's heading turns (rad/s)
 const GUST = 9;             // gust strength (m/s) at the ray
 
