@@ -12,7 +12,8 @@
 import * as THREE from 'three';
 import { read, linkKind, DEFAULT_PALETTE } from './reader.js';
 import { buildLayout, L } from './layout.js';
-import { buttonPanel, messagePanel, titlePanel } from './panels.js';
+import { buttonPanel, messagePanel, titlePanel, textPanel, paginate } from './panels.js';
+import { layoutFor, legendRows } from './controls.js';
 import { environmentFor, hasEnvironment } from './environments/index.js';
 import { AppHost, KEYS, keyFromEvent } from './apphost.js';
 
@@ -79,7 +80,7 @@ const app = new AppHost({ onNavigate: (href) => navigate(href) });
 app.mesh.position.set(0, 0.05, -2.0);
 app.mesh.visible = false;
 fixed.add(app.mesh);
-let appTitle = null, appOpenBtn = null, statusPanel = null;
+let appTitle = null, appOpenBtn = null, appLegend = null, statusPanel = null;
 
 function setStatus(title, body) {
   if (statusPanel) { fixed.remove(statusPanel.mesh); statusPanel.dispose(); statusPanel = null; }
@@ -111,9 +112,10 @@ function teardown(v, { keep = null } = {}) {
     it.panel.dispose();
   }
   if (v.kind === 'app' || v.kind === 'environment') {
+    releaseAllKeys();
     app.close(); app.mesh.visible = false;
-    for (const p of [appTitle, appOpenBtn]) if (p) { fixed.remove(p.mesh); p.dispose(); }
-    appTitle = appOpenBtn = null;
+    for (const p of [appTitle, appOpenBtn, appLegend]) if (p) { fixed.remove(p.mesh); p.dispose(); }
+    appTitle = appOpenBtn = appLegend = null;
   }
 }
 
@@ -138,7 +140,15 @@ function show(page) {
   }
   if (page.kind === 'app') {
     if (!env) useEnvironment(null); // opened straight onto a demo: use the default environment
-    view = { page, kind: 'app', items: [], previews: [], minX: 0, maxX: 0 };
+    view = { page, kind: 'app', items: [], previews: [], minX: 0, maxX: 0, controls: layoutFor(page.url) };
+    // The controller legend, to the right of the panel and turned towards you
+    const rows = legendRows(view.controls).map(([a, b]) => ({ type: 'row', a, b }));
+    const legendBlocks = [{ type: 'h3', text: 'Controls' }, ...rows];
+    const col = paginate(legendBlocks, 0.62, 1.2)[0];
+    appLegend = textPanel(col.blocks, 0.62, col.hM);
+    appLegend.mesh.position.set(1.55, -0.1, -1.45);
+    appLegend.mesh.rotation.y = -0.85;
+    fixed.add(appLegend.mesh);
     app.open(page).catch((e) => setStatus('Could not open this page', String(e.message || e)));
     app.mesh.visible = true;
     appTitle = titlePanel(page.title || 'Demo', 1.4);
@@ -346,6 +356,8 @@ for (let i = 0; i < 2; i++) {
   ctrl.addEventListener('disconnected', () => { p.source = null; vis.line.visible = vis.dot.visible = false; });
   ctrl.addEventListener('selectstart', () => {
     p.selectOn = p.hovered;
+    if (p.hovered) return;                 // an on-screen button: pressed on release
+    if (handLayout(p).trigger) return;     // the trigger is a key in this demo (see pollGamepads)
     if (p.hit && p.hit.object === app.mesh) { p.onApp = true; app.press(p.hit.uv); }
   });
   ctrl.addEventListener('selectend', () => {
@@ -373,10 +385,24 @@ function pollGamepads(dt) {
     const edge = (i) => { const now = pressed(i), was = !!p.btn[i]; p.btn[i] = now; return now && !was; };
     const bPress = edge(5), aPress = edge(4);
     if (view && view.kind === 'app') {
-      // sticks → arrow keys, A/X → space, B/Y → back
-      setKey(p, 'ArrowLeft', ax < -0.5); setKey(p, 'ArrowRight', ax > 0.5);
-      setKey(p, 'ArrowUp', ay < -0.5); setKey(p, 'ArrowDown', ay > 0.5);
-      setKey(p, 'Space', pressed(4));
+      // The demo's controller layout (controls.js). B/Y is always back; pointing at an
+      // on-screen button, the trigger or A/X presses it instead of the demo's keys.
+      const h = handLayout(p);
+      const onUi = !!p.hovered;
+      const want = new Set();
+      if (h.stick) {
+        if (ax < -0.5 && h.stick.left) want.add(h.stick.left);
+        if (ax > 0.5 && h.stick.right) want.add(h.stick.right);
+        if (ay < -0.5 && h.stick.up) want.add(h.stick.up);
+        if (ay > 0.5 && h.stick.down) want.add(h.stick.down);
+      }
+      if (h.a && pressed(4) && !(onUi || p.aOnUi)) want.add(h.a);
+      if (h.trigger && pressed(0) && !(onUi || p.selectOn)) want.add(h.trigger);
+      if (h.grip && pressed(1)) want.add(h.grip);
+      for (const k of [...p.keys]) if (!want.has(k)) setKey(p, k, false);
+      for (const k of want) setKey(p, k, true);
+      if (aPress && onUi) { p.aOnUi = true; activate(p.hovered); }
+      if (!pressed(4)) p.aOnUi = false;
       if (bPress) back();
       continue;
     }
@@ -395,9 +421,26 @@ function pollGamepads(dt) {
   }
   if (stick) scrollVel = stick * 2.2;
 }
+// Keys held for the demo, counted across both hands so one hand letting go of a
+// key the other still holds doesn't release it.
+const held = new Map();
 function setKey(p, name, on) {
-  if (on && !p.keys.has(name)) { p.keys.add(name); app.key('keydown', KEYS[name]); }
-  else if (!on && p.keys.has(name)) { p.keys.delete(name); app.key('keyup', KEYS[name]); }
+  if (!KEYS[name]) return;
+  if (on && !p.keys.has(name)) {
+    p.keys.add(name);
+    const n = (held.get(name) || 0) + 1; held.set(name, n);
+    if (n === 1) app.key('keydown', KEYS[name]);
+  } else if (!on && p.keys.has(name)) {
+    p.keys.delete(name);
+    const n = (held.get(name) || 1) - 1;
+    if (n <= 0) { held.delete(name); app.key('keyup', KEYS[name]); } else held.set(name, n);
+  }
+}
+function releaseAllKeys() { for (const p of pointers) for (const k of [...p.keys]) setKey(p, k, false); }
+function handLayout(p) {
+  if (!view || view.kind !== 'app' || !view.controls) return {};
+  const hand = p.source && p.source.handedness === 'left' ? 'left' : 'right';
+  return view.controls.hands[hand] || {};
 }
 
 // ── Frame loop ───────────────────────────────────────────────────────────────
@@ -622,4 +665,4 @@ current = null;
 navigate(startUrl, { push: false });
 
 // For tests and debugging
-window.__engine = { get env() { return env; }, get view() { return view; }, get scroll() { return scroll; }, set scroll(v) { scroll = v; scrollVel = 0; }, navigate, back, get busy() { return busy; }, app, activate, get stack() { return stack; } };
+window.__engine = { get env() { return env; }, get backButton() { return backBtn.mesh; }, get view() { return view; }, get scroll() { return scroll; }, set scroll(v) { scroll = v; scrollVel = 0; }, navigate, back, get busy() { return busy; }, app, activate, get stack() { return stack; } };

@@ -1,8 +1,8 @@
 # Planning: from Neon Racer to a WebXR experiment hub
 
 Status: Phases 1–4 built and merged; Warp Grid, Bubble Breeze, Aquarium and the
-chery-winder.com in VR tile merged. On the branch: **Old Index** (all four environments now
-built) and Warp Grid's sheen. Next: Quest tuning, then the demo key mapping.
+chery-winder.com in VR tile merged, Old Index and Warp Grid's sheen merged. On the branch:
+**controller layouts for the demos**. Next: Quest testing, then Phase 7.
 
 ## Goal
 
@@ -516,8 +516,16 @@ transition and canvas panels with keyboard input.
       opening a panel, with the page title, BACK and "The original" (opens in the browser).
 - [x] **[Claude]** Links and pictures pointing at www.chery-winder.com (the 404 page's)
       are read from the Pages copy, so they stay in VR and the pictures load.
-- [ ] **[Claude]** Go through every demo on `javascript_index.html` on its panel; map extra
-      keys (the platformer's Q/W/A/S/D shooting) to controller buttons where needed.
+- [x] **[Claude]** Controller layouts per demo (`engine/src/controls.js`), shown on a
+      Controls card to the right of the panel. B / Y is always Back, and pointing at an
+      on-screen button (BACK, Open in browser) the trigger or A / X presses it.
+      Platformer: stick arrows, right trigger A (basic), A S (wiggle), X D (arc), left
+      trigger Q (multi), grip W (orbit). Maze: left stick WASD, right stick turns. Vibes
+      Racer: stick A / D, A / X or trigger starts. Trajectory: trigger presses Compute (the
+      starting values can only be typed in the browser). Bouncing box, dot cluster, the
+      lightning pair, the UConn cone and first.html: nothing to control. Any other demo:
+      stick arrows, A / X Space, trigger clicks.
+- [ ] **[You]** Try the demos on the Quest with the new layouts.
 - [ ] **[Both]** Add `data-vr` hints to chery-winder pages only where the guessing is wrong
       (push to the chery-winder.com repo and upload to Dreamhost).
 - [ ] **[You]** Test on the Quest, including a **memory check**: browse 20+ pages back and

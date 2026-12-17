@@ -163,6 +163,11 @@ export const KEYS = {
   ArrowDown: { key: 'ArrowDown', code: 'ArrowDown', keyCode: 40 },
   Space: { key: ' ', code: 'Space', keyCode: 32 },
 };
+// Letter keys: KeyA … KeyZ
+for (let c = 65; c <= 90; c++) {
+  const ch = String.fromCharCode(c);
+  KEYS['Key' + ch] = { key: ch.toLowerCase(), code: 'Key' + ch, keyCode: c };
+}
 
 export function keyFromEvent(e) {
   return { key: e.key, code: e.code, keyCode: e.keyCode };
