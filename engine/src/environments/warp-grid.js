@@ -10,6 +10,10 @@
 // the same timer. Where a controller ray (or the mouse) meets the dome, panels
 // glow in, lean towards you, and the glow lingers along the ray's path. Pull
 // the trigger and the wave speeds up. The page's gradient is the sky behind.
+//
+// Each panel is shaded as a slightly domed sheet of glass with a bevelled rim,
+// for a specular sheen: one light circles the dome slowly, another rides out
+// along your ray so panels glint where you point.
 
 import * as THREE from 'three';
 import { createSky } from './sky.js';
@@ -82,11 +86,14 @@ export function createWarpGrid(scene, { palette }) {
       uR: { value: DOME_R },
       uPush: { value: PUSH },
       uTint: { value: new THREE.Color(1, 1, 1) },
+      uKey: { value: new THREE.Vector3(0, 0.5, 1).normalize() },  // the circling light's direction
+      uHand: { value: new THREE.Vector4(0, 0, 0, 0) },            // xyz = hand position, w = on
     },
     vertexShader: `
       attribute vec3 aDir; attribute float aPhase; attribute float aHidden; attribute float aScale;
       uniform float uWave; uniform vec4 uGlow[${MAX_GLOW}]; uniform float uGlowCos; uniform float uR; uniform float uPush;
       varying vec2 vUv; varying float vRadius; varying float vAlpha; varying float vGlow;
+      varying vec3 vWorld; varying vec3 vRight; varying vec3 vUp; varying vec3 vN;
       void main(){
         vUv = uv;
         // corner radius: the original's (n*10 + timer) % 360, ramping 0 → 80 px and back on a 100 px box
@@ -110,11 +117,14 @@ export function createWarpGrid(scene, { palette }) {
         vec3 centre = n * (uR - uPush * g * g);
         float s = aScale * (1.0 + 0.08 * g);
         vec3 p = centre - right * position.x * s + up * position.y * s;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+        vec4 wp = modelMatrix * vec4(p, 1.0);
+        vWorld = wp.xyz; vRight = right; vUp = up; vN = n;
+        gl_Position = projectionMatrix * viewMatrix * wp;
       }`,
     fragmentShader: `
-      uniform vec3 uTint;
+      uniform vec3 uTint; uniform vec3 uKey; uniform vec4 uHand;
       varying vec2 vUv; varying float vRadius; varying float vAlpha; varying float vGlow;
+      varying vec3 vWorld; varying vec3 vRight; varying vec3 vUp; varying vec3 vN;
       float sdRound(vec2 p, float b, float r) {
         vec2 q = abs(p) - vec2(b - r);
         return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
@@ -127,9 +137,27 @@ export function createWarpGrid(scene, { palette }) {
         float w = 0.05;                                   // the original's 5 px border on 100 px
         float ring = smoothstep(-w - aa, -w, d) * (1.0 - smoothstep(-aa, 0.0, d));
         float fill = (1.0 - smoothstep(-aa, 0.0, d)) * 0.10 * vGlow;   // faint fill while glowing
-        float a = max(ring, fill) * vAlpha;
+        float inside = 1.0 - smoothstep(-aa, 0.0, d);
+        // Sheen: each panel is a slightly domed sheet of glass with a bevelled rim.
+        // The surface normal tilts out towards the rounded-rect edge (the bevel)
+        // and gently across the whole face (the dome).
+        vec2 q = abs(p) - vec2(0.5 - vRadius);
+        vec2 g = (q.x > 0.0 && q.y > 0.0) ? normalize(q) : (q.x > q.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0));
+        g *= sign(p + 1e-5);
+        float bevel = smoothstep(-0.12, 0.0, d);
+        vec2 tilt = g * bevel * 1.4 + p * 0.5;
+        vec3 N = normalize(-vRight * tilt.x + vUp * tilt.y - vN);
+        vec3 V = normalize(cameraPosition - vWorld);
+        vec3 Hk = normalize(uKey + V);
+        float spec = pow(max(dot(N, Hk), 0.0), 48.0) * 0.8;
+        if (uHand.w > 0.0) {
+          vec3 Lh = normalize(uHand.xyz - vWorld);
+          spec += pow(max(dot(N, normalize(Lh + V)), 0.0), 140.0) * 1.4 * uHand.w;
+        }
+        float sheen = spec * inside * (0.35 + 0.65 * bevel);
+        float a = (max(ring, fill) + sheen) * vAlpha;
         if (a < 0.004) discard;
-        gl_FragColor = vec4(uTint, a);
+        gl_FragColor = vec4(uTint, min(a, 1.0));
         #include <colorspace_fragment>
       }`,
   });
@@ -164,6 +192,16 @@ export function createWarpGrid(scene, { palette }) {
       speed += ((pressed ? 3.5 : 1) - speed) * Math.min(1, dt * 3);
       wave = (wave + WAVE_DEG_PER_S * speed * dt) % 360;
       mat.uniforms.uWave.value = wave;
+
+      // sheen: the key light circles the dome about once a minute; a second
+      // light rides 2 m out along your ray (the pressed one first), brighter
+      // while the trigger is held
+      const ka = time * 0.1;
+      mat.uniforms.uKey.value.set(-Math.sin(ka), -0.3, Math.cos(ka)).normalize();
+      const hp = pointers.find((p) => p.pressed && p.origin && p.dir) || pointers.find((p) => p.origin && p.dir);
+      const hand = mat.uniforms.uHand.value;
+      if (hp) hand.set(hp.origin.x + hp.dir.x * 2, hp.origin.y + hp.dir.y * 2, hp.origin.z + hp.dir.z * 2, hp.pressed ? 1 : 0.55);
+      else hand.w = 0;
 
       // glow trails: a new sample every 70 ms, all fading
       sampleT += dt;
