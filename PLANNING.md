@@ -1,6 +1,7 @@
 # Planning: from Neon Racer to a WebXR experiment hub
 
-Status: **planning only**. Nothing here has been built yet.
+Status: **Phase 1 done** (chery-winder.com is on GitHub and Pages). **Next: Phase 2.**
+Nothing in this repo has been built yet.
 
 ## Goal
 
@@ -128,9 +129,17 @@ new photos or links on the site show up in VR automatically.
 ### Reading chery-winder.com
 
 **Decision: read the GitHub Pages copy.** The site stays live on Dreamhost; the VR app
-reads the copy published by GitHub Pages from the public chery-winder repo. Pages lets other
-sites read it, so nothing else is needed. The repo also lets Claude read the source and page
-template while building the engine.
+reads the copy GitHub Pages publishes from the public repo
+[`mhwinder/chery-winder.com`](https://github.com/mhwinder/chery-winder.com), at
+`https://mhwinder.github.io/chery-winder.com/`. The repo also lets Claude read the source and
+page template while building the engine.
+
+**Same origin, which makes this easy.** The sandbox (`mhwinder.github.io/vibe-vr-sandbox/`)
+and the site (`mhwinder.github.io/chery-winder.com/`) are both on `mhwinder.github.io`, so
+the browser treats them as one site. The engine can `fetch()` any page with no CORS setup,
+and can load a background or demo in a hidden same-origin `<iframe>` and reach straight into
+it to grab its `<canvas>`. That `<iframe>` also keeps each demo's global variables
+(`init`, `draw`, `timer`, used by nearly all of them) away from the engine and each other.
 
 Why Pages rather than reading the public repo's raw files (`raw.githubusercontent.com`):
 raw files can be fetched as text and images, but they're served as plain text, so the
@@ -152,6 +161,79 @@ directly.)
 | Dynamic backgrounds | Each one becomes a VR doodad in the distance, the same way as the canvas demos. |
 | YouTube / GitHub links | These leave VR. Trigger ends the VR session and opens the link in the normal Quest browser. **Back** returns to the VR page, and ENTER VR resumes at the same panel because the URL remembers your spot. Opening a new tab while staying in VR may be blocked as a popup, so test it on the headset. |
 | Resume PDF | Read it in VR with PDF.js, which turns pages into a document you page through. This adds about 1 MB to `vendor/`. It could also exit to the Quest browser's own PDF viewer, which needs checking on the headset. Both can be offered. |
+
+### Site survey (Phase 1)
+
+Taken from `mhwinder/chery-winder.com` at commit `708a36e`. Plain static HTML, CSS and JS,
+no build step.
+
+**Page template.** Every main page has the same skeleton, which makes it easy to read
+without `data-vr` hints:
+
+- `<script src="javascript/animated_bg.js">` (before `<head>`), `site_style.css`, and
+  `<body onload="init()">`.
+- All content is inside one `div.body_div`, a translucent white card centred in the page.
+- Building blocks, identified by class:
+  - `h1`: the page title.
+  - A hero `img` straight after the `h1`.
+  - `p.my_text`: text blocks (the bios, with `<br><br>` between paragraphs).
+  - `a.grid_div` (an `img` plus an `h2` name): photo cards that link to another page.
+  - `a.tile_div` (an icon `img` plus an `h2` label): link tiles.
+  - `div.grid_div` (an `img`): photo grid tiles. They're square, cropped with
+    `object-fit: cover`.
+  - `div.link_div`: a list of plain `<a>` links, sometimes followed by a short note, with
+    `h1` section headings.
+
+**Page types**
+
+| Type | Pages | Contents → VR |
+|---|---|---|
+| Home | `index.html` | Title, family photo, intro, four `a.grid_div` cards (Mike, Steph, Tobin, Cassie) → a hero image plus four portal cards. |
+| Person | `mike.html`, `steph.html`, `tobin.html`, `cassie.html` | Title, hero, bio, optional `a.tile_div` links (YouTube, JavaScript, Resume, GitHub, itch.io, LinkedIn, Archive), photo grid (4 to 12 photos) → text panel, column of link buttons, curved photo wall. |
+| Link list | `javascript_index.html`, `archive_index.html` | Gradient body (inline style), `div.link_div` with `h1` sections → column of buttons per section. |
+| Demo / background | everything under `javascript/` | See below. |
+| Archive | `archive/**` | Old sites kept as they were. No shared template. → exit to browser. |
+| 404 | `404.html` | Uses `breeze_bg.js`. Absolute links to www.chery-winder.com on purpose. |
+
+**Link targets on person pages:** internal pages (`javascript_index.html`,
+`archive_index.html`), PDFs (`Michael Chery-Winder - Resume.pdf`, `Steph Chery-Winder -
+Resume.pdf`, both at the site root with spaces in the name, so URL-encode them), and outside
+sites (YouTube, GitHub, itch.io, LinkedIn).
+
+**Dynamic backgrounds**
+
+| File | Used by | Draws with | Input | VR notes |
+|---|---|---|---|---|
+| `javascript/animated_bg.js` | every main page | **DOM divs**: a checkerboard of 100px boxes morphing square↔circle | mouse (boxes brighten near the cursor) | The site's signature look. Can't be turned into a texture as is; needs a canvas (or three.js) port. Mouse glow → controller ray hit point. |
+| `javascript/breeze_bg.js` | `404.html` | **DOM divs**: bubbles drifting across | none | Needs a canvas port. |
+| `javascript/bouncing_box.js` | its demo page | **DOM div**: one violet box | none | Trivial; port or skip. |
+| `javascript/canvas/index_bg.js` | its demo page (old mhwinder.com background) | canvas 2D: purple gradient with a wave of dark tiles | none | Runs as is. **Easiest first doodad.** |
+| `javascript/canvas/aqua_bg.js` (+ `fish.js`, `bubble.js`) | its demo page | canvas 2D: fish and bubbles | none | Runs as is. Good "aquarium" dome or screen. |
+| `javascript/animated_bg_original.js` | nothing on the main site | DOM divs | mouse | Older copy; ignore. |
+
+**Bug found in `animated_bg.js`:** `init()` runs three ways: when the script loads, from
+`onload`, and on every resize. Each call adds another `mousemove` listener and starts
+another `requestAnimationFrame` loop that is never stopped, so every page runs at least two
+draw loops, plus one more per resize, each calling `getBoundingClientRect()` on every box
+every frame. Harmless-looking on desktop, but worth fixing before porting it.
+
+**Canvas demos** (`javascript_index.html` lists them all)
+
+| Demo | Draws with | Input | Notes |
+|---|---|---|---|
+| `canvas/dot_cluster.html` | canvas 2D, fixed 800×480, `setInterval` | none | Ready to run as a doodad screen. |
+| `canvas/lightening.html`, `lightening_deluxe.html` | canvas 2D, 800×480, `setInterval` | none | Ready to run as a doodad screen. |
+| `canvas/uconn/he_cone_animation.html` | canvas 2D, 800×480 | none | Ready to run. |
+| `canvas/uconn/trajectory.html` | canvas 2D, 800×480 | form inputs + Compute button | Needs the HTML form; exit to browser, or a VR keypad later. |
+| `canvas/html_platformer/platformer.html` | canvas 2D | keyboard (arrows to move, Q/W/A/S/D to shoot) | Game; needs a controller → key adapter. |
+| `canvas/maze_of_apocrypha/maze.html` | canvas 2D (`testing/` has an old three.js 3D view) | keyboard | Game; key adapter. Also the seed for a "Maze" experiment. |
+| `vibes/first.html` | p5.js canvas, loaded from cdnjs | none | Runs as is (CDN load). |
+| `vibes/warped_paragraph.html` | **DOM text** | mouse/touch | Can't be textured; would be rebuilt in VR as its own thing. |
+| `vibes/vibes_racer.html` | three.js r160 from unpkg | keyboard (A/D) | Neon Racer's ancestor. Leave it as an exit-to-browser link. |
+| `bouncing_box.html`, `breeze_bg.html`, `animated_bg.html` | DOM divs | — | The backgrounds above on a blank page. |
+
+So for the doodad host: anything that draws to a `<canvas>` can run unmodified inside a
+hidden iframe; the DOM-based backgrounds need a canvas port first.
 
 ### Optional `data-vr` hints
 
@@ -190,24 +272,22 @@ works and can be merged to `main`.
 
 ### Phase 1: chery-winder.com on GitHub
 
-- [ ] **[You]** Download the site from Dreamhost (SFTP or the Dreamhost file manager): all
-      HTML, CSS, JS, images, the resume PDF and the canvas demos. Leave out anything
-      private: server config, passwords, logs, stats folders.
-- [ ] **[You]** Create a **public** repo `mhwinder/chery-winder` and push the files with
-      the site's own folder structure.
-- [ ] **[You]** Turn on Pages: Settings → Pages → Deploy from a branch → `main` / `(root)`.
-- [ ] **[You]** Open `https://mhwinder.github.io/chery-winder/` and click around. Note
-      anything broken. The usual culprit: links starting with `/` (like `/images/a.jpg`)
-      point at the root of `mhwinder.github.io`, not the `/chery-winder/` folder.
-- [ ] **[You]** Attach the chery-winder repo to a Claude session so Claude can read it.
-- [ ] **[Claude]** Fix broken paths by making them relative (`images/a.jpg`). Relative paths
-      work on both Dreamhost and Pages, so upload the fixed files to Dreamhost too and the
-      two copies stay identical.
-- [ ] **[Claude]** Survey the site and record it here: the page template, every page type
-      (standard, link list, canvas demo, other), each dynamic background and how it draws
-      (canvas 2D, WebGL, CSS), what the demos need (mouse, keyboard, window size), and the
-      PDF.
-- [ ] **[Both]** Choose the first doodad (the open question below).
+- [x] **[You]** Download the site from Dreamhost.
+- [x] **[You]** Put it in a **public** repo. It became `mhwinder/chery-winder.com` (the old
+      mhwinder.com repo, now holding chery-winder.com with mhwinder.com kept in `archive/`).
+- [x] **[You]** Turn on Pages from `main` / root. The first "pages build and deployment"
+      run succeeded on 2026-12-17.
+- [x] **[You]** Attach the repo to a Claude session.
+- [x] **[Claude]** Make paths relative. Already done: every main page uses relative paths.
+      The one exception is `404.html`, whose links are absolute `https://www.chery-winder.com/…`
+      on purpose so it works at any depth; on Pages those load from Dreamhost, which is fine.
+- [x] **[Claude]** Survey the site (see "Site survey" above).
+- [ ] **[You]** Open `https://mhwinder.github.io/chery-winder.com/` and click around: home,
+      each person page, the JavaScript and Archive lists, a resume, a few demos. Claude
+      couldn't check it because the cloud session's network doesn't allow `mhwinder.github.io`.
+- [ ] **[Both]** Choose the first doodad (see "Open questions"; Claude suggests `index_bg`).
+- [ ] *Optional:* **[Claude]** Fix `animated_bg.js` stacking extra animation loops (see
+      survey). Small change in the chery-winder.com repo, then upload to Dreamhost.
 - [ ] *Optional:* **[Claude]** A GitHub Action that uploads the site to Dreamhost on every
       push, so the repo becomes the one place you edit. Needs Dreamhost SFTP details stored
       as GitHub secrets **[You]**.
@@ -274,21 +354,23 @@ works and can be merged to `main`.
 
 ### Phase 6: chery-winder.com in VR
 
-- [ ] **[Claude]** Point the engine at `https://mhwinder.github.io/chery-winder/` and add a
+- [ ] **[Claude]** Point the engine at `https://mhwinder.github.io/chery-winder.com/` and add a
       tile for it on the hub plus its own `about.html`.
-- [ ] **[Claude]** Handle each page type from the Phase 1 survey: standard pages, photo
-      grids and link-list pages.
-- [ ] **[Claude]** Resume PDF: start with exit-to-browser; add the PDF.js in-VR viewer if you
-      want it.
+- [ ] **[Claude]** Handle each page type from the Phase 1 survey: home, person pages (bio,
+      link tiles, photo grid) and the two link-list pages. Archive pages exit to the browser.
+- [ ] **[Claude]** Resume PDFs (two, Mike's and Steph's): start with exit-to-browser; add the
+      PDF.js in-VR viewer if you want it.
 - [ ] **[Claude]** Doodad host: run a background's or demo's own JS on a hidden canvas and
       show that canvas as a live texture (screen, dome or sky), paused and unloaded when you
       leave the page.
 - [ ] **[Claude]** First doodad: the background chosen in Phase 1. Then the rest of the
-      backgrounds, one at a time.
+      backgrounds, one at a time. The div-based ones (`animated_bg`, `breeze_bg`) need a
+      canvas port first; put the ports in the chery-winder.com repo so the 2D site can use
+      them too.
 - [ ] **[Claude]** Canvas demos as doodads, with a controller-to-mouse adapter for any that
       need mouse input.
 - [ ] **[Both]** Add `data-vr` hints to chery-winder pages only where the guessing is wrong
-      (push to the chery-winder repo and upload to Dreamhost).
+      (push to the chery-winder.com repo and upload to Dreamhost).
 - [ ] **[You]** Test on the Quest, including a **memory check**: browse 20+ pages back and
       forth and watch for slowdown. Merge.
 
@@ -307,7 +389,10 @@ works and can be merged to `main`.
 ## Decisions so far
 
 - Repo name: `vibe-vr-sandbox`.
-- chery-winder content is read from the GitHub Pages copy; Dreamhost stays as the live site.
+- chery-winder content is read from the GitHub Pages copy of `mhwinder/chery-winder.com`
+  (`https://mhwinder.github.io/chery-winder.com/`); Dreamhost stays as the live site.
+- Doodads run in hidden same-origin iframes; their canvas becomes a texture. DOM-based
+  backgrounds are ported to canvas first.
 - Normal website first: 2D hub of tiles, each experiment on its own page. ENTER VR on the
   hub is a secondary feature that opens the VR hub → chery-winder.com engine.
 - VR carries across pages only within the engine (hub ↔ chery-winder). No shared renderer
@@ -318,7 +403,12 @@ works and can be merged to `main`.
 
 ## Open questions
 
-- Which background or demo should be the first doodad?
+- Which background or demo should be the first doodad? **Suggestion: `canvas/index_bg`.** It
+  already draws to a canvas, needs no input and has no dependencies, so it tests the doodad
+  host with no porting. Second: a canvas port of `animated_bg`, the background every page
+  shows, so the VR site looks like the real one.
+- Where is the swamp demo mentioned under "Neat VR ideas"? It isn't in the
+  chery-winder.com repo.
 
 ## Neat VR ideas
 
@@ -334,4 +424,7 @@ Future experiments for the sandbox. Each would be its own self-contained page.
   Tag: push off the ground and walls with your hands to run and climb. Add shooting or
   throwing, such as hurling glowing objects at targets. Physics and hand velocity matter
   most here.
-- **Maze of apocrypha!** A maze to explore. Details to be worked out.
+- **Maze of apocrypha!** A maze to explore. Details to be worked out. There's an early web
+  port on chery-winder.com (`javascript/canvas/maze_of_apocrypha/`: 2D canvas with keyboard
+  controls, plus a `testing/` copy with an old three.js 3D view) to borrow level generation
+  from.
