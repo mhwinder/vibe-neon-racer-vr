@@ -14,6 +14,7 @@ import { read, linkKind, DEFAULT_PALETTE } from './reader.js';
 import { buildLayout, L } from './layout.js';
 import { buttonPanel, messagePanel, titlePanel, textPanel, paginate } from './panels.js';
 import { layoutFor, legendRows } from './controls.js';
+import { openPdf, PAGE_H } from './pdfview.js';
 import { environmentFor, hasEnvironment } from './environments/index.js';
 import { AppHost, KEYS, keyFromEvent } from './apphost.js';
 
@@ -111,6 +112,7 @@ function teardown(v, { keep = null } = {}) {
     if (it.mesh.parent) it.mesh.parent.remove(it.mesh);
     it.panel.dispose();
   }
+  if (v.kind === 'pdf') { v.closed = true; if (v.doc) v.doc.close(); }
   if (v.kind === 'app' || v.kind === 'environment') {
     releaseAllKeys();
     app.close(); app.mesh.visible = false;
@@ -163,6 +165,7 @@ function show(page) {
     scroll = 0; scrollVel = 0;
     return;
   }
+  if (page.kind === 'pdf') return showPdf(page);
   backBtn.mesh.position.x = 0;
   useEnvironment(page.bg);
   const lay = buildLayout(page);
@@ -196,18 +199,55 @@ async function navigate(href, { push = true, from = null } = {}) {
 
   if (page.kind === 'browser') { busy = false; zoom = null; viewAlpha = 1; return exitTo(page.url); }
 
-  if (push && current && current !== page.url) { stack.push(current); saveStack(); }
-  const keep = zoom ? zoom.pv : null;
-  teardown(view, { keep });
-  current = page.url;
-  const u = new URL(location.href);
-  u.searchParams.set('page', current);
-  history.replaceState(null, '', u);
-  show(page);
-  updateBackButton();
-  viewAlpha = 0;
-  if (keep) zoom.leaving = true;
-  busy = false;
+  try {
+    if (push && current && current !== page.url) { stack.push(current); saveStack(); }
+    const keep = zoom ? zoom.pv : null;
+    teardown(view, { keep });
+    current = page.url;
+    const u = new URL(location.href);
+    u.searchParams.set('page', current);
+    history.replaceState(null, '', u);
+    show(page);
+    updateBackButton();
+    viewAlpha = 0;
+    if (keep) zoom.leaving = true;
+  } catch (e) {
+    // Never leave the view faded out and locked: say what went wrong instead.
+    console.error(e);
+    zoom = null; viewAlpha = 1;
+    setStatus('Could not show this page', String(e && e.message || e));
+  } finally {
+    busy = false;
+  }
+}
+
+// A PDF (the resumes): its pages side by side on the drum, keeping the environment
+// of the page you came from. Pick a page to pull it in close to read; pick it again
+// to send it back.
+function showPdf(page) {
+  if (!env) useEnvironment(null);
+  backBtn.mesh.position.x = 0;
+  const v = view = { page, kind: 'pdf', items: [], previews: [], minX: 0, maxX: 0 };
+  const addItem = (panel, x, y, action = null) => {
+    const it = { panel, mesh: panel.mesh, x, y, w: panel.wM, h: panel.hM, action };
+    v.items.push(it); drum.add(panel.mesh);
+    return it;
+  };
+  const title = titlePanel(page.title, Math.min(2.2, 0.4 + page.title.length * 0.042));
+  addItem(title, 0, L.CENTER_Y + PAGE_H / 2 + 0.16);
+  scroll = 0; scrollVel = 0; scrollTarget = null;
+  openPdf(page.data).then(async (doc) => {
+    if (v.closed) { doc.pages.forEach((pg) => pg.panel.dispose()); doc.close(); return; }
+    v.doc = doc;
+    let x = 0;
+    doc.pages.forEach((pg, i) => {
+      if (i) x += doc.pages[i - 1].wM / 2 + 0.12 + pg.wM / 2;
+      const it = addItem(pg.panel, x, L.CENTER_Y, { type: 'zoom' });
+      it.zoom = 0; it.zoomTo = 0;
+    });
+    v.maxX = x;
+    for (const pg of doc.pages) { if (v.closed) return; await pg.render(); }
+  }).catch((e) => { if (!v.closed) setStatus('Could not open this PDF', String(e && e.message || e)); });
 }
 
 function back() {
@@ -226,12 +266,25 @@ async function exitTo(href) {
   const session = renderer.xr.getSession();
   if (session) { try { await session.end(); } catch (e) { /* already ended */ } }
   location.href = href;
+  // If we're still here a moment later (a download, or a page that didn't load),
+  // lift the fade so coming back into VR isn't a black screen.
+  setTimeout(() => { fadeTarget = 0; }, 1500);
 }
+// Coming back to this page with the browser's Back button can restore it exactly
+// as it was left, faded to black for the exit: lift the fade.
+window.addEventListener('pageshow', () => { fadeTarget = 0; fade = 0; });
 
 function activate(it) {
   if (!it || !it.action) return;
   const a = it.action;
   if (a.type === 'back') return back();
+  if (a.type === 'zoom') {
+    const on = !it.zoomTo;
+    for (const o of view.items) if (o.zoomTo) o.zoomTo = 0;
+    it.zoomTo = on ? 1 : 0;
+    if (on) scrollTarget = it.x;
+    return;
+  }
   if (a.type === 'page') return navigate(a.href, { from: it.owner || it });
   // A Launch into this engine (chery-winder.com in VR) stays in VR.
   const inner = engineTarget(a.href);
@@ -468,6 +521,11 @@ function frame() {
     if (k) scrollVel = k * 2.2;
   }
   const dragging = mouse.down && mouse.button === 0 || pointers.some((p) => p.grip);
+  if (dragging || Math.abs(scrollVel) > 0.3) scrollTarget = null;
+  if (scrollTarget !== null && !dragging) {
+    scroll += (scrollTarget - scroll) * Math.min(1, dt * 6);
+    if (Math.abs(scrollTarget - scroll) < 0.002) scrollTarget = null;
+  }
   if (!dragging) {
     scroll += scrollVel * dt;
     scrollVel *= Math.pow(0.04, dt);
@@ -488,7 +546,8 @@ function frame() {
     for (const it of view.items) {
       if (it.fixed) { it.mesh.material.opacity = viewAlpha; if (it.action) interactive.push(it.mesh); it.mesh.userData.item = it; continue; }
       const a = (it.x - scroll) / L.R;
-      placeOnDrum(it.mesh, a, L.R - (it.hovered ? 0.04 : 0), it.y);
+      if (it.zoomTo !== undefined) it.zoom += (it.zoomTo - it.zoom) * Math.min(1, dt * 6);
+      placeOnDrum(it.mesh, a, L.R - (it.hovered ? 0.04 : 0) - (it.zoom || 0) * (L.R - 1.3), it.y);
       const vis = Math.abs(a) < VISIBLE_A;
       it.mesh.visible = vis;
       const edge = Math.abs(a) > FADE_A ? 1 - (Math.abs(a) - FADE_A) / (VISIBLE_A - FADE_A) : 1;
@@ -644,6 +703,7 @@ vrBtn.addEventListener('click', async () => {
     const session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor'] });
     await renderer.xr.setSession(session);
     placedHead = false;
+    fadeTarget = 0; fade = 0;   // never start a session faded out
     overlay.classList.add('hidden');
     session.addEventListener('end', () => {
       overlay.classList.remove('hidden');
@@ -665,4 +725,4 @@ current = null;
 navigate(startUrl, { push: false });
 
 // For tests and debugging
-window.__engine = { get env() { return env; }, get backButton() { return backBtn.mesh; }, get view() { return view; }, get scroll() { return scroll; }, set scroll(v) { scroll = v; scrollVel = 0; }, navigate, back, get busy() { return busy; }, app, activate, get stack() { return stack; } };
+window.__engine = { get env() { return env; }, get backButton() { return backBtn.mesh; }, get fade() { return fade; }, get fadeTarget() { return fadeTarget; }, get view() { return view; }, get scroll() { return scroll; }, set scroll(v) { scroll = v; scrollVel = 0; }, navigate, back, get busy() { return busy; }, app, activate, get stack() { return stack; } };

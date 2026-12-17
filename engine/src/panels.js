@@ -351,7 +351,13 @@ export function previewPanel(title, palette, { wM = 1.6, kind = 'page' } = {}) {
     roundRect(g, w * 0.6, h * 0.46, w * 0.34, h * 0.24, 6); g.fill();
     const hb = { x: w * 0.05, y: h * 0.06, w: w * 0.5, h: h * 0.66 };
     if (image) drawCover(g, image, hb.x, hb.y, hb.w, hb.h, 14, 'top');
-    else if (kind === 'app') {
+    else if (kind === 'pdf') {
+      // a page: white sheet with lines of text
+      const pw = h * 0.5, px = (w - pw) / 2, py = h * 0.07, ph = pw * 1.29;
+      g.fillStyle = '#fff'; roundRect(g, px, py, pw, ph, 6); g.fill();
+      g.fillStyle = 'rgba(0,0,0,0.35)';
+      for (let i = 0; i < 9; i++) g.fillRect(px + pw * 0.12, py + ph * (0.12 + i * 0.085), pw * (i % 3 === 0 ? 0.45 : 0.76), ph * 0.03);
+    } else if (kind === 'app') {
       g.fillStyle = 'rgba(0,0,0,0.6)'; roundRect(g, w * 0.08, h * 0.08, w * 0.84, h * 0.62, 12); g.fill();
       g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `bold ${Math.round(h * 0.28)}px ${FONT}`; g.fillText('◆', w / 2, h * 0.4);
     } else { roundRect(g, hb.x, hb.y, hb.w, hb.h, 14); g.fill(); }

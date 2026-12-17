@@ -44,8 +44,9 @@ export function linkKind(href) {
   let u;
   try { u = new URL(href, location.href); } catch (e) { return 'browser'; }
   if (u.protocol !== 'http:' && u.protocol !== 'https:') return 'browser';
-  if (/\.(pdf|zip|png|jpe?g|gif|svg|mp4|webm)$/i.test(u.pathname)) return 'browser';
-  if (!sameOrigin(u.href)) return 'browser';
+  if (/\.(zip|png|jpe?g|gif|svg|mp4|webm)$/i.test(u.pathname)) return 'browser';
+  if (!sameOrigin(u.href)) return 'browser';      // PDFs elsewhere too: we can't read them
+  if (/\.pdf$/i.test(u.pathname) && !skipped(u.href)) return 'page';   // shown in VR (pdfview.js)
   if (skipped(u.href)) return 'browser';
   return 'page';
 }
@@ -64,6 +65,10 @@ async function fetchPage(url) {
   const res = await fetch(url, { credentials: 'same-origin' });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const type = res.headers.get('content-type') || '';
+  if (/pdf/i.test(type) || /\.pdf$/i.test(new URL(url).pathname)) {
+    const title = decodeURIComponent(new URL(url).pathname.split('/').pop()).replace(/\.pdf$/i, '');
+    return { url, kind: 'pdf', title, heading: { title, sub: '' }, data: await res.arrayBuffer(), bg: { script: null, palette: DEFAULT_PALETTE } };
+  }
   if (!/html/i.test(type)) return { url, kind: 'browser', title: url.split('/').pop() };
   const html = await res.text();
   const finalUrl = res.url || url;
@@ -205,7 +210,7 @@ export function parse(doc, url, html = '') {
     if (!href || page.extraLinks.some((l) => l.href === href)) return;
     if (isUsed(a) && !a.closest('[data-vr="build"], .build, p, section')) return;
     if (a.closest('.link_div, a.tile_div, a.grid_div, .xp_tile')) return;
-    if (a.matches('[data-vr="back"], [data-vr="launch"]')) return;
+    if (a.matches('[data-vr="back"], [data-vr="launch"], [data-vr="enter-vr"]')) return;
     page.extraLinks.push({ href, label: clean(textOf(a)) });
   });
 
