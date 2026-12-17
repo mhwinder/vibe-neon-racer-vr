@@ -474,13 +474,37 @@ function frame() {
   }
 
   // Environment
-  if (env) env.update(dt, time, pointers.filter((p) => p.hit).concat(mouse.hit ? [mouse] : []).map((p) => ({ point: p.hit.point })));
+  if (env) env.update(dt, time, envPointers(xr), stage.position);
 
   // Fade to black
   fade += (fadeTarget - fade) * Math.min(1, dt * 8);
   fadeMat.opacity = fade; fadeMesh.visible = fade > 0.002;
 
   renderer.render(scene, camera);
+}
+
+// Pointer rays for the environment: where each one points and whether its trigger is held.
+const envRays = [{ id: 'mouse', origin: new THREE.Vector3(), dir: new THREE.Vector3() }, ...[0, 1].map((i) => ({ id: 'ctrl' + i, origin: new THREE.Vector3(), dir: new THREE.Vector3() }))];
+function envPointers(xr) {
+  const out = [];
+  if (!xr && mouse.inside) {
+    raycaster.setFromCamera(mouse.ndc, camera);
+    const r = envRays[0];
+    r.origin.copy(raycaster.ray.origin); r.dir.copy(raycaster.ray.direction);
+    r.pressed = mouse.down && mouse.button === 0 && !mouse.onApp;
+    out.push(r);
+  }
+  if (xr) pointers.forEach((p, i) => {
+    if (!p.source) return;
+    const r = envRays[i + 1];
+    tmpM.identity().extractRotation(p.ctrl.matrixWorld);
+    r.origin.setFromMatrixPosition(p.ctrl.matrixWorld);
+    r.dir.set(0, 0, -1).applyMatrix4(tmpM);
+    const gp = p.source.gamepad;
+    r.pressed = !!(gp && gp.buttons[0] && gp.buttons[0].pressed);
+    out.push(r);
+  });
+  return out;
 }
 
 function placeOnDrum(mesh, a, r, y) {
@@ -567,4 +591,4 @@ current = null;
 navigate(startUrl, { push: false });
 
 // For tests and debugging
-window.__engine = { get view() { return view; }, get scroll() { return scroll; }, set scroll(v) { scroll = v; scrollVel = 0; }, navigate, back, get busy() { return busy; }, app, activate, get stack() { return stack; } };
+window.__engine = { get env() { return env; }, get view() { return view; }, get scroll() { return scroll; }, set scroll(v) { scroll = v; scrollVel = 0; }, navigate, back, get busy() { return busy; }, app, activate, get stack() { return stack; } };

@@ -1,7 +1,7 @@
 # Planning: from Neon Racer to a WebXR experiment hub
 
-Status: Phases 1–3 done and merged. **Phase 4 (the VR site engine) built** on the branch;
-next is a Quest test.
+Status: Phases 1–4 built and merged. **Phase 5: Warp Grid built** on the branch; next is a
+Quest test and tuning, then the hub's ENTER VR button.
 
 ## Goal
 
@@ -445,13 +445,21 @@ transition and canvas panels with keyboard input.
 
 - [ ] **[Claude]** Add the side **ENTER VR** button to the 2D hub. It starts the engine on
       `index.html`, showing the intro and a card per experiment.
-- [ ] **[Claude]** Card → that experiment's `about.html` in VR → **Launch** exits VR and
-      opens the experiment.
-- [ ] **[Claude]** The environment system: the lookup from background script → environment,
-      the shared interface, palette from the page's gradient, and palette blending.
-- [ ] **[Claude]** **Warp Grid**: the morphing-panel dome with the gradient sky and the
-      controller-ray glow. It's behind the VR lobby and every about page.
-- [ ] **[You]** Tune Warp Grid on the Quest: panel size, dome distance, wave speed, glow.
+- [x] **[Claude]** Card → that experiment's `about.html` in VR → **Launch** exits VR and
+      opens the experiment. (Built into the engine in Phase 4.)
+- [x] **[Claude]** The environment system: the lookup from background script → environment,
+      the shared interface (`create` / `update(dt, time, pointers, centre)` / `setPalette` /
+      `dispose`), palette from the page's gradient, and palette blending. Pointers are the
+      controller rays (or the mouse ray) and whether each trigger is held.
+- [x] **[Claude]** **Warp Grid** (`engine/src/environments/warp-grid.js`): about 2,100 panels
+      on a 17 m dome from 48° below the horizon to 72° above, one instanced draw call. Each
+      panel's white border morphs square ↔ circle on the original's timer (n × 10° + 30°/s),
+      the hidden half of the checkerboard glows in where you point and the rest brightens,
+      glowing panels lean up to 1.6 m towards you, the glow trails behind the ray for about
+      0.6 s, and holding a trigger speeds the wave up 3.5×. The page gradient is the sky.
+      It's the default too, so the VR lobby and about pages already use it.
+- [ ] **[You]** Tune Warp Grid on the Quest: panel size and spacing (`CELL`, `STEP`), dome
+      distance (`DOME_R`), wave speed, glow radius and lean, and frame rate.
 - [ ] **[You]** Test the full loop on the Quest: hub → card → intro → Launch → Neon Racer →
       Back to hub. Merge.
 
@@ -501,9 +509,9 @@ transition and canvas panels with keyboard input.
   two tall to the right. Links show far-off previews of where they go.
 - Canvas pages show on one panel in front of you and keep the previous environment.
 - Four VR environments: Warp Grid, Bubble Breeze, Aquarium and Old Index.
-- The old college website (`archive/undergrad/`, including the UNH Wildlife Society site) is
-  left out of VR for now: the `SKIP` list in `engine/src/reader.js` drops links to it, and
-  opening it directly sends it to the browser.
+- The old college website (`archive/undergrad/`, including the UNH Wildlife Society site)
+  opens in the normal Quest browser rather than being rebuilt in VR: its links stay on the
+  Archive page, marked "Opens in the browser". The `SKIP` list in `engine/src/reader.js`.
 - Normal website first: 2D hub of tiles, each experiment on its own page. ENTER VR on the
   hub is a secondary feature that opens the VR hub → chery-winder.com engine.
 - VR carries across pages only within the engine (hub ↔ chery-winder). No shared renderer

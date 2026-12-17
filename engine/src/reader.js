@@ -12,8 +12,8 @@
 export const DEFAULT_PALETTE = ['#2222ff', '#ccccff']; // site_style.css body gradient
 const BACKGROUNDS = ['animated_bg.js', 'breeze_bg.js', 'bouncing_box.js', 'index_bg.js', 'aqua_bg.js'];
 
-// Pages left out of VR for now: links to them are dropped from the layout, and
-// opening one directly sends it to the normal browser.
+// Pages VR doesn't try to show: their links stay, marked "Opens in the browser",
+// and following one leaves VR for the normal browser.
 const SKIP = [
   /\/archive\/undergrad\//,   // the old college website and the UNH Wildlife Society site
 ];
@@ -134,7 +134,7 @@ export function parse(doc, url, html = '') {
       if (node.nodeType === 1 && node.tagName === 'A') {
         if (!sec) { sec = { heading: '', links: [] }; page.sections.push(sec); }
         const href = abs(node.getAttribute('href'));
-        sec.links.push({ href, label: clean(textOf(node)), note: '', skip: skipped(href) });
+        sec.links.push({ href, label: clean(textOf(node)), note: '' });
         continue;
       }
       if (node.nodeType === 3 && sec && sec.links.length) {
@@ -144,8 +144,6 @@ export function parse(doc, url, html = '') {
     }
     take(ld);
   });
-  page.sections.forEach((sec) => { sec.links = sec.links.filter((l) => !l.skip); });
-  page.sections = page.sections.filter((sec) => sec.links.length);
 
   // Gallery: div.grid_div pictures (square) or data-vr="gallery" figures
   const galSec = root.querySelector('[data-vr="gallery"]');
@@ -176,16 +174,13 @@ export function parse(doc, url, html = '') {
     take(el);
   });
 
-  page.cards = page.cards.filter((c) => !skipped(c.href));
-  page.icons = page.icons.filter((c) => !skipped(c.href));
-
   // Remaining links in the root (e.g. "Source on GitHub")
   root.querySelectorAll('a[href]').forEach((a) => {
     const href = abs(a.getAttribute('href'));
     if (!href || page.extraLinks.some((l) => l.href === href)) return;
     if (isUsed(a) && !a.closest('[data-vr="build"], .build, p, section')) return;
     if (a.closest('.link_div, a.tile_div, a.grid_div, .xp_tile')) return;
-    if (a.matches('[data-vr="back"], [data-vr="launch"]') || skipped(href)) return;
+    if (a.matches('[data-vr="back"], [data-vr="launch"]')) return;
     page.extraLinks.push({ href, label: clean(textOf(a)) });
   });
 
@@ -268,7 +263,7 @@ export function linkStyle(href) {
   if (u.includes('linkedin.com')) return { glyph: 'in', color: '#0a66c2', sub: 'LinkedIn' };
   if (u.includes('itch.io')) return { glyph: '◈', color: '#fa5c5c', sub: 'itch.io' };
   if (/\.pdf($|\?)/.test(u)) return { glyph: '▤', color: '#c0392b', sub: 'PDF' };
-  if (!sameOrigin(href)) return { glyph: '↗', color: '#555', sub: 'Opens in the browser' };
+  if (!sameOrigin(href) || skipped(href)) return { glyph: '↗', color: '#555', sub: 'Opens in the browser' };
   if (/\/javascript\/|\/canvas\/|\/vibes\//.test(u)) return { glyph: '◆', color: '#7733ff', sub: '' };
   return { glyph: '→', color: '#7733ff', sub: '' };
 }

@@ -164,7 +164,7 @@ export function buildLayout(page) {
   const previews = [];
   items.filter((it) => it.previewOf && it.action && it.action.type === 'page').forEach((it, i) => {
     const pv = previewPanel(it.title || '', ['#444', '#999'], { wM: 1.7 });
-    previews.push({ panel: pv, mesh: pv.mesh, w: pv.wM, h: pv.hM, x: it.x, y: 3.0 + (i % 2) * 0.9, far: true, action: it.action, href: it.previewOf, owner: it, phase: i * 1.3 });
+    previews.push({ panel: pv, mesh: pv.mesh, w: pv.wM, h: pv.hM, x: it.x, y: 3.6 + (i % 2) * 0.9, far: true, action: it.action, href: it.previewOf, owner: it, phase: i * 1.3 });
     it.preview = previews[previews.length - 1];
   });
 
