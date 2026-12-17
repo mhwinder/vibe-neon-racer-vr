@@ -29,6 +29,19 @@ Tags: **[You]** needs you (Dreamhost, the headset, GitHub settings). **[Claude]*
 
 ## Check on the Quest
 
+- [ ] **[You]** Swamp Duck, first flight. Things to judge by feel (all the numbers are in
+      `swamp-duck/src/config.js`, `FLY`):
+      - Flapping: does a normal flap register, and is it too easy or too tiring to stay up?
+        (`flapThrust`, `flapMin`; the help card and a whump sound mark each stroke.)
+      - Turning by lowering a wing (`turnRate`), climbing and diving by tilting your wrists
+        (`pitchMax`; the wings on screen tilt with your wrists). Is wrist tilt the right pitch
+        control, or would hand height or head pitch be better?
+      - Landing, floating, paddling (right stick) and taking off again from the water.
+      - Comfort: the edge-of-view vignette while turning (`COMFORT.vignette`, 0 turns it off).
+      - Frame rate: Y shows the stats. If it drops below 72, try `?q=low` and/or `?fb=0.8` on
+        the URL and say which helped.
+      - Flying into a cloud (it whites out) and brushing through treetops (slows you, rumbles).
+
 - [ ] **[You]** The full loop: hub → ENTER VR → card → intro → Launch → Neon Racer → back.
 - [ ] **[You]** The resumes in VR (Mike's, Steph's and the 2023 one): readable when pulled in?
 - [ ] **[You]** Bubble Breeze with the smaller bubbles, the Aquarium's bobbing fish, Old Index's sheen.
@@ -45,5 +58,8 @@ Tags: **[You]** needs you (Dreamhost, the headset, GitHub settings). **[Claude]*
 - [ ] **[Claude]** Pages shown as they are, on a panel, with html2canvas (see "Open
       questions" in PLANNING.md): for the archive pages and the page-element demos like
       warped_paragraph. About a day's work.
-- [ ] **[You]** Drop in the swamp demo zip when the terrain flyover starts.
+- [ ] **[Claude]** Swamp Duck ideas, once flight feels right: land on watchtower roofs;
+      other birds and frogs, fish jumping, dragonflies; sounds of the swamp (frogs, insects);
+      time of day; a duck's reflection under you in VR; back into other biomes (Regions had
+      city, farm and highlands).
 - [ ] **[Claude]** Typing into a demo's text boxes from VR (trajectory.html's starting values).

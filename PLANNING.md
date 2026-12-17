@@ -542,15 +542,14 @@ transition and canvas panels with keyboard input.
 
 ### Phase 7: Start a new experiment
 
-- [ ] **[Both]** Choose one from "Neat VR ideas". Suggested first: **Infinite Neon Racer**,
-      because it reuses Neon Racer's track, spline and palette code; or the **swamp
-      flyover** once you've dropped in the swamp demo zip.
-- [ ] **[Claude]** Create `/<experiment>/` with its own `index.html` and ENTER VR button,
+- [x] **[Both]** Choose one from "Neat VR ideas": the swamp flyover, as **Swamp Duck**
+      (you're a duck; flapping flight over the endless swamp from the Regions demo).
+- [x] **[Claude]** Create `/swamp-duck/` with its own `index.html` and ENTER VR button,
       plus `about.html` from the template.
-- [ ] **[Claude]** Add its tile to the hub (2D and VR pick it up from `index.html`).
-- [ ] **[Claude]** Build a first playable version.
-- [ ] **[You]** Test on the Quest, add screenshots to its intro page and merge.
-- [ ] **[Claude]** Update the root README's experiment list and this plan.
+- [x] **[Claude]** Add its tile to the hub (2D and VR pick it up from `index.html`).
+- [x] **[Claude]** Build a first playable version.
+- [ ] **[You]** Test on the Quest (see TODO.md) and merge.
+- [x] **[Claude]** Update the root README's experiment list and this plan.
 
 ## Decisions so far
 
@@ -588,8 +587,6 @@ transition and canvas panels with keyboard input.
   canvas panel does now. Good for the archive pages and pages built from page elements
   (like the warped-text demo); about a day's work. Not started.
 
-- The swamp demo is a zip in an earlier Claude chat; you'll drop it in when the flyover
-  experiment starts.
 
 ## Neat VR ideas
 

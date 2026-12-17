@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Swamp Duck</title>
+  <meta name="description" content="You're a duck. Flap your arms to fly over an endless swamp, land on the water, weave through the clouds." />
+  <!-- chery-winder.com look: its stylesheet and animated background, from its Pages copy -->
+  <link rel="stylesheet" href="https://mhwinder.github.io/chery-winder.com/site_style.css" />
+  <link rel="stylesheet" href="../shared/sandbox.css" />
+  <script src="https://mhwinder.github.io/chery-winder.com/javascript/animated_bg.js"></script>
+</head>
+<body style="background: linear-gradient(to top right, #FF4444 0%, #7733ff 100%);" onload="init()">
+  <div class="body_div" data-vr="about">
+    <p class="nav"><a href="../" data-vr="back">← Back to hub</a></p>
+
+    <h1 class="my_text" data-vr="title">Swamp Duck</h1>
+    <p class="my_text tagline" data-vr="tagline">You're a duck. Flap your arms to fly over an endless swamp, land on the water, weave through the clouds.</p>
+
+    <img class="hero" data-vr="hero" src="docs/hero.jpg" alt="The duck flying low over the swamp under a cloud bank, a watchtower ahead" />
+
+    <a class="launch" data-vr="launch" href="./">LAUNCH</a>
+
+    <section class="my_text" data-vr="gallery">
+      <h2>Screenshots</h2>
+      <div class="gallery">
+        <figure><img src="docs/vr-wings.jpg" alt="First person in VR: your wings out to each side over the swamp" /><figcaption>Your wings, in VR</figcaption></figure>
+        <figure><img src="docs/float.jpg" alt="The duck floating among lily pads, the swamp mirrored in the water" /><figcaption>Floating</figcaption></figure>
+        <figure><img src="docs/tower.jpg" alt="A wooden watchtower on a reed hill, reflected in the water" /><figcaption>A watchtower</figcaption></figure>
+        <figure><img src="docs/waterline.jpg" alt="Eye level with the water: cattails and autumn trees and their reflections" /><figcaption>At the waterline</figcaption></figure>
+        <figure><img src="docs/above-clouds.jpg" alt="High over the swamp among the clouds" /><figcaption>Up with the clouds</figcaption></figure>
+      </div>
+    </section>
+
+    <section class="my_text" data-vr="description">
+      <h2>About</h2>
+      <p>You're a duck. Hold your arms out and flap: fast downstrokes push you up and forward,
+        and gliding with your wings spread keeps you up as long as you have the speed. Lower one
+        wing to turn, tilt your wrists to climb or dive, pull your hands in to tuck and drop
+        like a stone. Glide down onto the water to land, float among the lily pads, and flap
+        to take off again.</p>
+      <p>The swamp goes on forever: still water that mirrors the sky, reed beds and cattail
+        hummocks, islands of autumn trees, dead stands of grey snags and the odd wooden
+        watchtower. It's grown around you in chunks as you fly, from the swamp recipe of the
+        Regions terrain demo. Low clouds drift over it to weave between, and you can fly
+        straight through them.</p>
+    </section>
+
+    <section class="my_text" data-vr="controls">
+      <h2>Controls</h2>
+      <h3>VR</h3>
+      <table>
+        <tr><td>Flap your arms</td><td>Fly: fast downstrokes push you up and forward</td></tr>
+        <tr><td>Lower one wing</td><td>Turn that way</td></tr>
+        <tr><td>Tilt both wrists up / down</td><td>Climb / dive</td></tr>
+        <tr><td>Hands in, or hold the grips</td><td>Tuck your wings and dive</td></tr>
+        <tr><td>Left stick</td><td>Steer and pitch (push forward to dive)</td></tr>
+        <tr><td>Trigger</td><td>A flap (hold to keep flapping)</td></tr>
+        <tr><td>Right stick</td><td>Paddle on the water</td></tr>
+        <tr><td>A / X, B, Y</td><td>Quack, recenter, stats</td></tr>
+      </table>
+      <h3>Desktop</h3>
+      <table>
+        <tr><td>Space</td><td>Flap (hold to keep flapping)</td></tr>
+        <tr><td>A / D, W / S</td><td>Turn, dive / climb</td></tr>
+        <tr><td>Shift</td><td>Tuck and dive</td></tr>
+        <tr><td>W on the water</td><td>Paddle</td></tr>
+        <tr><td>Drag</td><td>Look around</td></tr>
+        <tr><td>C, Q, F, N</td><td>Chase / first person, quack, stats, new swamp</td></tr>
+      </table>
+    </section>
+
+    <section class="my_text" data-vr="requirements">
+      <h2>Requirements</h2>
+      <ul>
+        <li>Meta Quest 3 (Meta Quest Browser), seated or standing, with room to spread your arms</li>
+        <li>Desktop: keyboard and mouse, no headset needed</li>
+      </ul>
+    </section>
+
+    <p class="my_text build" data-vr="build">Build <span id="build">2026-12-17 · v0.1</span> · <a href="https://github.com/mhwinder/vibe-vr-sandbox/tree/main/swamp-duck">Source on GitHub</a></p>
+  </div>
+  <script type="module">
+    // Keep the stamp in step with the game's own BUILD.
+    import { BUILD } from './src/config.js';
+    document.getElementById('build').textContent = BUILD;
+  </script>
+</body>
+</html>

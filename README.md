@@ -11,6 +11,7 @@ everything also runs on a desktop for testing.
 | Experiment | What it is | Intro | Play |
 |---|---|---|---|
 | **Neon Racer** | Seated twin-jet neon racing with a tabletop track editor | [about](neon-racer/about.html) · [README](neon-racer/README.md) | [/neon-racer/](https://mhwinder.github.io/vibe-vr-sandbox/neon-racer/) |
+| **Swamp Duck** | Flap your arms to fly over an endless procedural swamp; land on the water, weave through clouds | [about](swamp-duck/about.html) · [README](swamp-duck/README.md) | [/swamp-duck/](https://mhwinder.github.io/vibe-vr-sandbox/swamp-duck/) |
 | **chery-winder.com in VR** | The family website as panels around you, inside VR environments built from its backgrounds | [about](chery-winder-vr/about.html) | [/engine/?page=…](https://mhwinder.github.io/vibe-vr-sandbox/engine/?page=%2Fchery-winder.com%2Findex.html) |
 
 ## Layout
@@ -23,6 +24,7 @@ engine/templates/     about.html, the starter intro page for new experiments
 vendor/three/         three.js r187 (MIT), shared
 vendor/pdfjs/         PDF.js 4.10 (Apache-2.0), for PDFs in VR
 neon-racer/           Neon Racer: index.html, src/, about.html, docs/, DESIGN.md
+swamp-duck/           Swamp Duck: index.html, src/, about.html, docs/, README.md
 chery-winder-vr/      chery-winder.com in VR: about.html and docs/ (it runs on engine/)
 PLANNING.md           the roadmap: the hub, the VR site engine, chery-winder.com in VR
 TODO.md               the running list: chores, bugs, Quest checks, ideas
