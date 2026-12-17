@@ -5,33 +5,36 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Vibe VR Sandbox</title>
   <meta name="description" content="A sandbox of WebXR experiments, made for Meta Quest 3." />
-  <link rel="stylesheet" href="shared/flat.css" />
+  <!-- chery-winder.com look: its stylesheet and animated background, from its Pages copy -->
+  <link rel="stylesheet" href="https://mhwinder.github.io/chery-winder.com/site_style.css" />
+  <link rel="stylesheet" href="shared/sandbox.css" />
+  <script src="https://mhwinder.github.io/chery-winder.com/javascript/animated_bg.js"></script>
 </head>
-<body>
-  <main data-vr="hub">
-    <h1 data-vr="title">Vibe VR Sandbox</h1>
-    <p class="tagline" data-vr="tagline">WebXR experiments, made for Meta Quest 3.</p>
+<body style="background: linear-gradient(to top right, #FF4444 0%, #7733ff 100%);" onload="init()">
+  <div class="body_div" data-vr="hub">
+    <h1 class="my_text" data-vr="title">Vibe VR Sandbox</h1>
+    <p class="my_text tagline" data-vr="tagline">WebXR experiments, made for Meta Quest 3.</p>
 
-    <p class="intro" data-vr="intro">Each experiment is its own page with its own ENTER VR button.
+    <p class="my_text" data-vr="intro">Each experiment is its own page with its own ENTER VR button.
       Pick one to read about it, then hit Launch. Most also play on a desktop with keyboard and mouse.</p>
 
     <!-- One tile per experiment. Link to its about.html. -->
-    <div class="tiles">
-      <a class="tile" data-vr="experiment" href="neon-racer/about.html">
+    <div class="xp_tiles">
+      <a class="xp_tile" data-vr="experiment" href="neon-racer/about.html">
         <img src="neon-racer/docs/boost.jpg" alt="Neon Racer: boosting along the track" />
         <h2>Neon Racer</h2>
         <p>Seated twin-jet racing with a track editor you build on a tabletop model.</p>
       </a>
 
-      <div class="tile soon" data-vr="experiment-soon">
+      <div class="xp_tile soon" data-vr="experiment-soon">
         <div class="placeholder">COMING SOON</div>
         <h2>chery-winder.com in VR</h2>
         <p>The family website as floating panels inside VR environments built from its backgrounds.</p>
       </div>
     </div>
 
-    <p class="build"><a href="https://github.com/mhwinder/vibe-vr-sandbox">Source on GitHub</a> ·
+    <p class="my_text build"><a href="https://github.com/mhwinder/vibe-vr-sandbox">Source on GitHub</a> ·
       <a href="https://www.chery-winder.com/">chery-winder.com</a></p>
-  </main>
+  </div>
 </body>
 </html>

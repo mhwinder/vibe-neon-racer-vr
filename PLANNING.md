@@ -1,7 +1,7 @@
 # Planning: from Neon Racer to a WebXR experiment hub
 
-Status: **Phase 2 built** on the branch (Neon Racer moved, hub and intro pages added).
-**Next:** your desktop and Quest test, then merge. Then Phase 3.
+Status: **Phase 2 done and merged** (tracks survived the move). **Phase 3 built** on the
+branches; next is your check on desktop, phone and Quest, then merging both repos.
 
 ## Goal
 
@@ -346,7 +346,7 @@ works and can be merged to `main`.
 
 - [x] **[You]** Rename the repo to `vibe-vr-sandbox` (Settings → General). If the name is
       taken, pick another and update this file.
-- [ ] **[You]** Check Pages still deploys from `main` / root, and replace the Quest bookmark
+- [x] **[You]** Check Pages still deploys from `main` / root, and replace the Quest bookmark
       with `https://mhwinder.github.io/vibe-vr-sandbox/neon-racer/` once Phase 2 is merged.
 - [x] **[Claude]** Move Neon Racer into `/neon-racer/`: `index.html`, `src/`, `DESIGN.md`
       and the screenshots in `docs/`. Keep `vendor/three/` at the root.
@@ -354,28 +354,29 @@ works and can be merged to `main`.
       **Back to hub** link to its entry page and bump `BUILD` in `src/config.js`.
 - [x] **[Claude]** Write the `about.html` template in `/engine/templates/` and Neon Racer's
       `/neon-racer/about.html` from it, using the screenshots and the README's controls.
-      Both use `/shared/flat.css` for now.
+      Styled in Phase 3.
 - [x] **[Claude]** Build the 2D hub at `/index.html`: intro text and tiles linking to each
       `about.html`. Plain styling for now. Neon Racer is the only tile; add a "coming soon"
       tile for chery-winder.com in VR.
 - [x] **[Claude]** Rewrite the root `README.md` for the sandbox: what it is, the experiment
       list, local dev, and how to add an experiment. Move Neon Racer's README to
       `/neon-racer/README.md`.
-- [ ] **[You]** Test on desktop and on the Quest: hub → intro → Launch → Neon Racer plays,
+- [x] **[You]** Test on desktop and on the Quest: hub → intro → Launch → Neon Racer plays,
       Back to hub works, and **your saved tracks are still there**.
-- [ ] **[You]** Merge to `main`.
+- [x] **[You]** Merge to `main`.
 
 ### Phase 3: chery-winder look for the 2D hub
 
-- [ ] **[Claude]** Fix `animated_bg.js` in the chery-winder.com repo: don't run `init()`
+- [x] **[Claude]** Fix `animated_bg.js` in the chery-winder.com repo: don't run `init()`
       before `<body>` exists, and make `init()` safe to call again (one `mousemove` listener,
       one animation loop, rebuild the grid on resize). **[You]** upload it to Dreamhost.
-- [ ] **[Claude]** Link the hub to chery-winder's CSS straight from its Pages site (no
+- [x] **[Claude]** Link the hub to chery-winder's CSS straight from its Pages site (no
       copy), then add hub-specific tweaks in a small local stylesheet.
-- [ ] **[Claude]** Run `animated_bg.js` behind the hub, loaded from the chery-winder Pages
+- [x] **[Claude]** Run `animated_bg.js` behind the hub, loaded from the chery-winder Pages
       site, with the `javascript_index.html` gradient (`#FF4444` → `#7733ff`).
-- [ ] **[Claude]** Make the `about.html` template and Neon Racer's `about.html` use the same
-      styling and background.
+- [x] **[Claude]** Make the `about.html` template and Neon Racer's `about.html` use the same
+      styling and background. They use chery-winder's own classes (`body_div`, `my_text`),
+      plus sandbox-only ones (`xp_tile`, `launch`, `gallery`) in `/shared/sandbox.css`.
 - [ ] **[You]** Check it on desktop, phone and the Quest browser in 2D. Merge.
 
 ### Phase 4: The VR site engine

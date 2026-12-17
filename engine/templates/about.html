@@ -4,7 +4,12 @@
 
   Keep the sections in this order. The data-vr attributes tell the VR page
   reader what each part is (title, hero, gallery, ...), so keep them as they
-  are and only change the content. The 2D page is styled by /shared/flat.css.
+  are and only change the content.
+
+  The look comes from chery-winder.com: its site_style.css and its animated
+  background (animated_bg.js) load from its Pages copy, with tweaks in
+  /shared/sandbox.css. The VR engine sees animated_bg.js and the <body>
+  gradient and builds the matching VR environment (Warp Grid), so keep both.
 
   - data-vr="launch" marks the link that opens the experiment. The VR engine
     ends the VR session before following it.
@@ -17,32 +22,35 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>EXPERIMENT NAME</title>
   <meta name="description" content="ONE-LINE TAGLINE" />
-  <link rel="stylesheet" href="../shared/flat.css" />
+  <!-- chery-winder.com look: its stylesheet and animated background, from its Pages copy -->
+  <link rel="stylesheet" href="https://mhwinder.github.io/chery-winder.com/site_style.css" />
+  <link rel="stylesheet" href="../shared/sandbox.css" />
+  <script src="https://mhwinder.github.io/chery-winder.com/javascript/animated_bg.js"></script>
 </head>
-<body>
-  <main data-vr="about">
+<body style="background: linear-gradient(to top right, #FF4444 0%, #7733ff 100%);" onload="init()">
+  <div class="body_div" data-vr="about">
     <p class="nav"><a href="../" data-vr="back">← Back to hub</a></p>
 
-    <h1 data-vr="title">EXPERIMENT NAME</h1>
-    <p class="tagline" data-vr="tagline">ONE-LINE TAGLINE</p>
+    <h1 class="my_text" data-vr="title">EXPERIMENT NAME</h1>
+    <p class="my_text tagline" data-vr="tagline">ONE-LINE TAGLINE</p>
 
     <img class="hero" data-vr="hero" src="docs/hero.jpg" alt="DESCRIBE THE HERO IMAGE" />
 
     <a class="launch" data-vr="launch" href="./">LAUNCH</a>
 
-    <section data-vr="gallery">
+    <section class="my_text" data-vr="gallery">
       <h2>Screenshots</h2>
       <div class="gallery">
         <figure><img src="docs/shot-1.jpg" alt="ALT TEXT" /><figcaption>CAPTION</figcaption></figure>
       </div>
     </section>
 
-    <section data-vr="description">
+    <section class="my_text" data-vr="description">
       <h2>About</h2>
       <p>WHAT IT IS AND WHAT YOU DO IN IT. A FEW SHORT PARAGRAPHS.</p>
     </section>
 
-    <section data-vr="controls">
+    <section class="my_text" data-vr="controls">
       <h2>Controls</h2>
       <h3>VR</h3>
       <table>
@@ -54,7 +62,7 @@
       </table>
     </section>
 
-    <section data-vr="requirements">
+    <section class="my_text" data-vr="requirements">
       <h2>Requirements</h2>
       <ul>
         <li>HEADSET, SEATED / STANDING / ROOM SCALE</li>
@@ -62,7 +70,7 @@
       </ul>
     </section>
 
-    <p class="build" data-vr="build">Build BUILD STAMP · <a href="https://github.com/mhwinder/vibe-vr-sandbox/tree/main/EXPERIMENT-FOLDER">Source on GitHub</a></p>
-  </main>
+    <p class="my_text build" data-vr="build">Build BUILD STAMP · <a href="https://github.com/mhwinder/vibe-vr-sandbox/tree/main/EXPERIMENT-FOLDER">Source on GitHub</a></p>
+  </div>
 </body>
 </html>

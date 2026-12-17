@@ -17,7 +17,7 @@ everything also runs on a desktop for testing.
 
 ```
 index.html            the hub: a tile per experiment
-shared/flat.css       plain styling for the hub and the intro pages
+shared/sandbox.css    tweaks on top of chery-winder.com's CSS for the hub and intro pages
 engine/templates/     about.html, the starter intro page for new experiments
 vendor/three/         three.js r187 (MIT), shared
 neon-racer/           Neon Racer: index.html, src/, about.html, docs/, DESIGN.md

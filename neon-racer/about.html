@@ -5,20 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Neon Racer</title>
   <meta name="description" content="Seated twin-jet neon racing with a track editor you build on a tabletop model." />
-  <link rel="stylesheet" href="../shared/flat.css" />
+  <!-- chery-winder.com look: its stylesheet and animated background, from its Pages copy -->
+  <link rel="stylesheet" href="https://mhwinder.github.io/chery-winder.com/site_style.css" />
+  <link rel="stylesheet" href="../shared/sandbox.css" />
+  <script src="https://mhwinder.github.io/chery-winder.com/javascript/animated_bg.js"></script>
 </head>
-<body>
-  <main data-vr="about">
+<body style="background: linear-gradient(to top right, #FF4444 0%, #7733ff 100%);" onload="init()">
+  <div class="body_div" data-vr="about">
     <p class="nav"><a href="../" data-vr="back">← Back to hub</a></p>
 
-    <h1 data-vr="title">Neon Racer</h1>
-    <p class="tagline" data-vr="tagline">Seated twin-jet neon racing with a track editor you build on a tabletop model.</p>
+    <h1 class="my_text" data-vr="title">Neon Racer</h1>
+    <p class="my_text tagline" data-vr="tagline">Seated twin-jet neon racing with a track editor you build on a tabletop model.</p>
 
     <img class="hero" data-vr="hero" src="docs/map-mode.jpg" alt="Map mode: the tabletop track model with the tool palettes open" />
 
     <a class="launch" data-vr="launch" href="./">LAUNCH</a>
 
-    <section data-vr="gallery">
+    <section class="my_text" data-vr="gallery">
       <h2>Screenshots</h2>
       <div class="gallery">
         <figure><img src="docs/boost.jpg" alt="Boosting along the track in chase cam" /><figcaption>Boost</figcaption></figure>
@@ -30,7 +33,7 @@
       </div>
     </section>
 
-    <section data-vr="description">
+    <section class="my_text" data-vr="description">
       <h2>About</h2>
       <p>You sit in a hovercraft with a jet on each side. Tilt each controller to fire its jet:
         both forward to go, one forward and one back to spin. Glancing hits bounce you off the
@@ -43,7 +46,7 @@
         to race against.</p>
     </section>
 
-    <section data-vr="controls">
+    <section class="my_text" data-vr="controls">
       <h2>Controls</h2>
       <h3>VR</h3>
       <table>
@@ -69,7 +72,7 @@
       </table>
     </section>
 
-    <section data-vr="requirements">
+    <section class="my_text" data-vr="requirements">
       <h2>Requirements</h2>
       <ul>
         <li>Meta Quest 3 (Meta Quest Browser), played seated</li>
@@ -78,8 +81,8 @@
       </ul>
     </section>
 
-    <p class="build" data-vr="build">Build <span id="build">2026-12-17 · v1.7</span> · <a href="https://github.com/mhwinder/vibe-vr-sandbox/tree/main/neon-racer">Source on GitHub</a></p>
-  </main>
+    <p class="my_text build" data-vr="build">Build <span id="build">2026-12-17 · v1.7</span> · <a href="https://github.com/mhwinder/vibe-vr-sandbox/tree/main/neon-racer">Source on GitHub</a></p>
+  </div>
   <script type="module">
     // Keep the stamp in step with the game's own BUILD.
     import { BUILD } from './src/config.js';

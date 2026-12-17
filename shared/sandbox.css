@@ -1,0 +1,43 @@
+/* Sandbox tweaks on top of chery-winder.com's site_style.css, which every flat
+   page (the hub and each about.html) loads from the chery-winder Pages copy,
+   along with its animated background (javascript/animated_bg.js). */
+
+html { min-height: 100%; }
+body { min-height: 100vh; margin-top: 0; margin-bottom: 0; padding: 1px 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; line-height: 1.45; }
+@media (max-width: 900px) { body { width: 94%; } }
+
+.body_div { margin-top: 20px; margin-bottom: 40px; }
+h1.my_text { margin-top: 0; font-size: 40px; }
+.tagline { font-size: 18px; }
+.nav { margin: 0 0 12px; text-align: left; font-size: 15px; }
+.nav a, .build a { color: #3a1a9a; }
+
+/* Hub tiles */
+.xp_tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px; margin: 20px 0; }
+.xp_tile { display: block; color: #111; text-decoration: none; background: rgba(255, 255, 255, 0.55);
+  border-radius: 25px; overflow: hidden; transition: transform 0.12s, box-shadow 0.12s; }
+a.xp_tile:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(40, 0, 90, 0.35); }
+.xp_tile img { width: 100%; aspect-ratio: 16 / 9; border-radius: 0; }
+.xp_tile h2 { margin: 10px 14px 2px; padding: 0; }
+.xp_tile p { margin: 0 14px 16px; }
+.xp_tile.soon { opacity: 0.8; }
+.xp_tile .placeholder { aspect-ratio: 16 / 9; display: flex; align-items: center; justify-content: center;
+  font-size: 22px; font-weight: bold; color: #fff; background: linear-gradient(to top right, #FF4444, #7733ff); }
+
+/* About pages */
+.hero { width: 100%; aspect-ratio: 16 / 9; }
+.launch { display: inline-block; margin: 20px 0 6px; padding: 12px 40px; font-size: 22px; font-weight: bold;
+  letter-spacing: 2px; color: #fff; background: #7733ff; border-radius: 25px; text-decoration: none;
+  box-shadow: 0 4px 16px rgba(60, 0, 120, 0.35); }
+.launch:hover { background: #5a1fe0; }
+section.my_text { text-align: left; margin-top: 20px; }
+section.my_text h2 { margin: 0 0 10px; padding: 0; }
+section.my_text h3 { margin: 14px 0 6px; }
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.gallery figure { margin: 0; }
+.gallery img { width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; }
+.gallery figcaption { font-size: 14px; margin-top: 4px; }
+table { border-collapse: collapse; width: 100%; }
+td { padding: 5px 8px; vertical-align: top; border-bottom: 1px solid rgba(0, 0, 0, 0.12); }
+td:first-child { font-weight: bold; width: 42%; }
+.build { margin-top: 24px; font: 13px ui-monospace, Menlo, monospace; }
