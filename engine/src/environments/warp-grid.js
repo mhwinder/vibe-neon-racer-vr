@@ -136,7 +136,6 @@ export function createWarpGrid(scene, { palette }) {
         float aa = fwidth(d) * 1.2;
         float w = 0.05;                                   // the original's 5 px border on 100 px
         float ring = smoothstep(-w - aa, -w, d) * (1.0 - smoothstep(-aa, 0.0, d));
-        float fill = (1.0 - smoothstep(-aa, 0.0, d)) * 0.10 * vGlow;   // faint fill while glowing
         float inside = 1.0 - smoothstep(-aa, 0.0, d);
         // Sheen: each panel is a slightly domed sheet of glass with a bevelled rim.
         // The surface normal tilts out towards the rounded-rect edge (the bevel)
@@ -154,8 +153,8 @@ export function createWarpGrid(scene, { palette }) {
           vec3 Lh = normalize(uHand.xyz - vWorld);
           spec += pow(max(dot(N, normalize(Lh + V)), 0.0), 140.0) * 1.4 * uHand.w;
         }
-        float sheen = spec * inside * (0.35 + 0.65 * bevel);
-        float a = (max(ring, fill) + sheen) * vAlpha;
+        float sheen = spec * inside * bevel;   // on the bevelled rim only: no fill across the face
+        float a = (ring + sheen) * vAlpha;
         if (a < 0.004) discard;
         gl_FragColor = vec4(uTint, min(a, 1.0));
         #include <colorspace_fragment>

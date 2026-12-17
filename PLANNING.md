@@ -462,8 +462,8 @@ transition and canvas panels with keyboard input.
 - [x] **[You]** First Quest look at Warp Grid: distance and glow are right; panels changed to
       a third as many at three times the area (`CELL` 1 → 1.73 m, `STEP` 1.2 → 2.08 m, glow
       radius 3.3 → 4.5 m so it still covers about two panels).
-- [x] **[Claude]** Specular sheen on the panels: each is shaded as a slightly domed sheet of
-      glass with a bevelled rim. One light circles the dome about once a minute; another rides
+- [x] **[Claude]** Specular sheen on the panels' bevelled rims (the faces stay clear: no fill
+      glow, after your second Quest look). One light circles the dome about once a minute; another rides
       2 m out along your ray (brighter with the trigger held), so panels glint where you point.
 - [ ] **[You]** Check the new panel size and the sheen on the Quest, and the frame rate.
 - [ ] **[You]** Test the full loop on the Quest: hub → card → intro → Launch → Neon Racer →
