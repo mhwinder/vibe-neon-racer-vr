@@ -523,8 +523,8 @@ transition and canvas panels with keyboard input.
   canvas panel does now. Good for the archive pages and pages built from page elements
   (like the warped-text demo); about a day's work. Not started.
 
-- None right now. (The swamp demo is a zip in an earlier Claude chat; you'll drop it in
-  when the flyover experiment starts.)
+- The swamp demo is a zip in an earlier Claude chat; you'll drop it in when the flyover
+  experiment starts.
 
 ## Neat VR ideas
 
