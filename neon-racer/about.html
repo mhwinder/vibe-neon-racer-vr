@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Neon Racer</title>
+  <meta name="description" content="Seated twin-jet neon racing with a track editor you build on a tabletop model." />
+  <link rel="stylesheet" href="../shared/flat.css" />
+</head>
+<body>
+  <main data-vr="about">
+    <p class="nav"><a href="../" data-vr="back">← Back to hub</a></p>
+
+    <h1 data-vr="title">Neon Racer</h1>
+    <p class="tagline" data-vr="tagline">Seated twin-jet neon racing with a track editor you build on a tabletop model.</p>
+
+    <img class="hero" data-vr="hero" src="docs/map-mode.jpg" alt="Map mode: the tabletop track model with the tool palettes open" />
+
+    <a class="launch" data-vr="launch" href="./">LAUNCH</a>
+
+    <section data-vr="gallery">
+      <h2>Screenshots</h2>
+      <div class="gallery">
+        <figure><img src="docs/boost.jpg" alt="Boosting along the track in chase cam" /><figcaption>Boost</figcaption></figure>
+        <figure><img src="docs/cockpit.jpg" alt="The cockpit view with the holo levers" /><figcaption>Cockpit</figcaption></figure>
+        <figure><img src="docs/cyber-ocean.jpg" alt="The pink cyber ocean below a cliff edge" /><figcaption>The cyber ocean</figcaption></figure>
+        <figure><img src="docs/quantum-tunnelling.jpg" alt="The view dissolving into holo static after a crash" /><figcaption>Quantum tunnelling</figcaption></figure>
+        <figure><img src="docs/tunnel.jpg" alt="Driving through a tunnel" /><figcaption>Tunnel</figcaption></figure>
+        <figure><img src="docs/vr-palettes.jpg" alt="The tool palettes in VR" /><figcaption>Tool palettes</figcaption></figure>
+      </div>
+    </section>
+
+    <section data-vr="description">
+      <h2>About</h2>
+      <p>You sit in a hovercraft with a jet on each side. Tilt each controller to fire its jet:
+        both forward to go, one forward and one back to spin. Glancing hits bounce you off the
+        walls; hit one straight on and you quantum-tunnel into it and get put back on the track.</p>
+      <p>Smash the EJECT button and you rocket into the sky, where the track becomes a tabletop
+        model. Paint cliffs, drops and the raceable middle tier, drag the spline, spray crystals
+        and boosts, then grab the little holo car and drop it in anywhere to test your edit.</p>
+      <p>Four tracks sit on islands in one ocean, each with its own colours. Everything pulses
+        with a procedural synthwave track. Each course keeps a best lap, a best race and a ghost
+        to race against.</p>
+    </section>
+
+    <section data-vr="controls">
+      <h2>Controls</h2>
+      <h3>VR</h3>
+      <table>
+        <tr><td>Hold trigger + tilt controller</td><td>That side's jet, forward or reverse</td></tr>
+        <tr><td>A / X</td><td>Jump; hold to hover</td></tr>
+        <tr><td>Smash EJECT</td><td>Rocket into the sky → map mode</td></tr>
+        <tr><td>Map: look at TOOLS</td><td>Open a palette; poke a button to pick a tool</td></tr>
+        <tr><td>Map: trigger</td><td>Use your tool on the model</td></tr>
+        <tr><td>Map: grip (one / both hands)</td><td>Drag / rotate and scale the model</td></tr>
+        <tr><td>Map: grip the holo car</td><td>Set it down to drop in for a practice run</td></tr>
+        <tr><td>Map: RACE, NEXT, PREV</td><td>Timed run from the gate; fly to another island</td></tr>
+      </table>
+      <h3>Desktop</h3>
+      <table>
+        <tr><td>W / S, I / K</td><td>Left jet, right jet</td></tr>
+        <tr><td>Arrows</td><td>Both jets / steer</td></tr>
+        <tr><td>Space</td><td>Jump (hold to hover), skip, restart</td></tr>
+        <tr><td>E</td><td>Eject</td></tr>
+        <tr><td>Map: mouse</td><td>Click palettes, drag handles; RMB rotate, MMB pan, wheel zoom</td></tr>
+        <tr><td>Map: 1–8, [ ], Enter, N / B</td><td>Tools, brush size, race, next / previous track</td></tr>
+        <tr><td>Ctrl+Z / Ctrl+Y</td><td>Undo / redo</td></tr>
+        <tr><td>M, F, H</td><td>Music, FPS, hide help</td></tr>
+      </table>
+    </section>
+
+    <section data-vr="requirements">
+      <h2>Requirements</h2>
+      <ul>
+        <li>Meta Quest 3 (Meta Quest Browser), played seated</li>
+        <li>Desktop: keyboard and mouse, no headset needed</li>
+        <li>Saved tracks live in the browser's local storage, so clearing browser data wipes them</li>
+      </ul>
+    </section>
+
+    <p class="build" data-vr="build">Build <span id="build">2026-12-17 · v1.7</span> · <a href="https://github.com/mhwinder/vibe-vr-sandbox/tree/main/neon-racer">Source on GitHub</a></p>
+  </main>
+  <script type="module">
+    // Keep the stamp in step with the game's own BUILD.
+    import { BUILD } from './src/config.js';
+    document.getElementById('build').textContent = BUILD;
+  </script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<!--
+  Standard experiment intro page. Copy to /<experiment>/about.html and fill in.
+
+  Keep the sections in this order. The data-vr attributes tell the VR page
+  reader what each part is (title, hero, gallery, ...), so keep them as they
+  are and only change the content. The 2D page is styled by /shared/flat.css.
+
+  - data-vr="launch" marks the link that opens the experiment. The VR engine
+    ends the VR session before following it.
+  - data-vr="back" is the link back to the hub.
+  - Images: paths relative to this file. 16:9 works best.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EXPERIMENT NAME</title>
+  <meta name="description" content="ONE-LINE TAGLINE" />
+  <link rel="stylesheet" href="../shared/flat.css" />
+</head>
+<body>
+  <main data-vr="about">
+    <p class="nav"><a href="../" data-vr="back">← Back to hub</a></p>
+
+    <h1 data-vr="title">EXPERIMENT NAME</h1>
+    <p class="tagline" data-vr="tagline">ONE-LINE TAGLINE</p>
+
+    <img class="hero" data-vr="hero" src="docs/hero.jpg" alt="DESCRIBE THE HERO IMAGE" />
+
+    <a class="launch" data-vr="launch" href="./">LAUNCH</a>
+
+    <section data-vr="gallery">
+      <h2>Screenshots</h2>
+      <div class="gallery">
+        <figure><img src="docs/shot-1.jpg" alt="ALT TEXT" /><figcaption>CAPTION</figcaption></figure>
+      </div>
+    </section>
+
+    <section data-vr="description">
+      <h2>About</h2>
+      <p>WHAT IT IS AND WHAT YOU DO IN IT. A FEW SHORT PARAGRAPHS.</p>
+    </section>
+
+    <section data-vr="controls">
+      <h2>Controls</h2>
+      <h3>VR</h3>
+      <table>
+        <tr><td>INPUT</td><td>WHAT IT DOES</td></tr>
+      </table>
+      <h3>Desktop</h3>
+      <table>
+        <tr><td>KEY</td><td>WHAT IT DOES</td></tr>
+      </table>
+    </section>
+
+    <section data-vr="requirements">
+      <h2>Requirements</h2>
+      <ul>
+        <li>HEADSET, SEATED / STANDING / ROOM SCALE</li>
+        <li>DESKTOP FALLBACK, IF ANY</li>
+      </ul>
+    </section>
+
+    <p class="build" data-vr="build">Build BUILD STAMP · <a href="https://github.com/mhwinder/vibe-vr-sandbox/tree/main/EXPERIMENT-FOLDER">Source on GitHub</a></p>
+  </main>
+</body>
+</html>

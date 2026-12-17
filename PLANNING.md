@@ -1,7 +1,7 @@
 # Planning: from Neon Racer to a WebXR experiment hub
 
-Status: **Phase 1 done** (chery-winder.com is on GitHub and Pages). **Next: Phase 2.**
-Nothing in this repo has been built yet.
+Status: **Phase 2 built** on the branch (Neon Racer moved, hub and intro pages added).
+**Next:** your desktop and Quest test, then merge. Then Phase 3.
 
 ## Goal
 
@@ -344,20 +344,21 @@ works and can be merged to `main`.
 
 ### Phase 2: Turn this repo into vibe-vr-sandbox
 
-- [ ] **[You]** Rename the repo to `vibe-vr-sandbox` (Settings → General). If the name is
+- [x] **[You]** Rename the repo to `vibe-vr-sandbox` (Settings → General). If the name is
       taken, pick another and update this file.
 - [ ] **[You]** Check Pages still deploys from `main` / root, and replace the Quest bookmark
       with `https://mhwinder.github.io/vibe-vr-sandbox/neon-racer/` once Phase 2 is merged.
-- [ ] **[Claude]** Move Neon Racer into `/neon-racer/`: `index.html`, `src/`, `DESIGN.md`
+- [x] **[Claude]** Move Neon Racer into `/neon-racer/`: `index.html`, `src/`, `DESIGN.md`
       and the screenshots in `docs/`. Keep `vendor/three/` at the root.
-- [ ] **[Claude]** Change Neon Racer's import map to `../vendor/three/three.module.js`, add a
+- [x] **[Claude]** Change Neon Racer's import map to `../vendor/three/three.module.js`, add a
       **Back to hub** link to its entry page and bump `BUILD` in `src/config.js`.
-- [ ] **[Claude]** Write the `about.html` template in `/engine/templates/` and Neon Racer's
+- [x] **[Claude]** Write the `about.html` template in `/engine/templates/` and Neon Racer's
       `/neon-racer/about.html` from it, using the screenshots and the README's controls.
-- [ ] **[Claude]** Build the 2D hub at `/index.html`: intro text and tiles linking to each
+      Both use `/shared/flat.css` for now.
+- [x] **[Claude]** Build the 2D hub at `/index.html`: intro text and tiles linking to each
       `about.html`. Plain styling for now. Neon Racer is the only tile; add a "coming soon"
       tile for chery-winder.com in VR.
-- [ ] **[Claude]** Rewrite the root `README.md` for the sandbox: what it is, the experiment
+- [x] **[Claude]** Rewrite the root `README.md` for the sandbox: what it is, the experiment
       list, local dev, and how to add an experiment. Move Neon Racer's README to
       `/neon-racer/README.md`.
 - [ ] **[You]** Test on desktop and on the Quest: hub → intro → Launch → Neon Racer plays,
