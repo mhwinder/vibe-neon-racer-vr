@@ -211,11 +211,12 @@ sites (YouTube, GitHub, itch.io, LinkedIn).
 | `javascript/canvas/aqua_bg.js` (+ `fish.js`, `bubble.js`) | its demo page | canvas 2D: fish and bubbles | none | Runs as is. Good "aquarium" dome or screen. |
 | `javascript/animated_bg_original.js` | nothing on the main site | DOM divs | mouse | Older copy; ignore. |
 
-**Bug found in `animated_bg.js`:** `init()` runs three ways: when the script loads, from
-`onload`, and on every resize. Each call adds another `mousemove` listener and starts
-another `requestAnimationFrame` loop that is never stopped, so every page runs at least two
-draw loops, plus one more per resize, each calling `getBoundingClientRect()` on every box
-every frame. Harmless-looking on desktop, but worth fixing before porting it.
+**Bugs found in `animated_bg.js`:** the script runs `init()` as soon as it loads, before
+`<body>` exists, so every page logs `Cannot read properties of null (reading 'appendChild')`.
+`onload` then calls `init()` again, which works. And every window resize calls `init()` once
+more, adding another `mousemove` listener and another `requestAnimationFrame` loop that never
+stops, so the page gets slower each time it's resized. Each loop also calls
+`getBoundingClientRect()` on every box every frame. Worth fixing before porting it.
 
 **Canvas demos** (`javascript_index.html` lists them all)
 
@@ -282,11 +283,14 @@ works and can be merged to `main`.
       The one exception is `404.html`, whose links are absolute `https://www.chery-winder.com/…`
       on purpose so it works at any depth; on Pages those load from Dreamhost, which is fine.
 - [x] **[Claude]** Survey the site (see "Site survey" above).
-- [ ] **[You]** Open `https://mhwinder.github.io/chery-winder.com/` and click around: home,
-      each person page, the JavaScript and Archive lists, a resume, a few demos. Claude
-      couldn't check it because the cloud session's network doesn't allow `mhwinder.github.io`.
+- [x] **[Claude]** Check the Pages copy: every page, image, script and both resumes load
+      from `https://mhwinder.github.io/chery-winder.com/` with the right file types, and
+      missing pages get the custom 404. The only script error is the `animated_bg.js` one
+      below, which the live site has too.
+- [ ] **[You]** Click around the Pages copy on the Quest browser once, to make sure it looks
+      right there.
 - [ ] **[Both]** Choose the first doodad (see "Open questions"; Claude suggests `index_bg`).
-- [ ] *Optional:* **[Claude]** Fix `animated_bg.js` stacking extra animation loops (see
+- [ ] *Optional:* **[Claude]** Fix the `animated_bg.js` load error and stacking resize loops (see
       survey). Small change in the chery-winder.com repo, then upload to Dreamhost.
 - [ ] *Optional:* **[Claude]** A GitHub Action that uploads the site to Dreamhost on every
       push, so the repo becomes the one place you edit. Needs Dreamhost SFTP details stored
