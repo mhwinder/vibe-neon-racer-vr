@@ -15,14 +15,15 @@ with VR as a second feature.**
   From there you can move on into chery-winder.com in VR without leaving VR.
 - **Neon Racer** moves into its own folder as one of the experiments.
 - **chery-winder.com in VR** is the next experiment. It reads the site and shows it as
-  floating panels, with the site's dynamic backgrounds as VR "doodads" in the distance.
+  floating panels inside a **VR environment** built for whichever background the page uses.
 - The VR hub and chery-winder.com in VR are **one app**: the same page-reading engine.
 
 ## Proposed layout
 
 ```
 /index.html          ← the hub: a normal page of tiles, plus an ENTER VR button
-/engine/             ← the VR site engine: page reader, panels, link buttons, doodads
+/engine/             ← the VR site engine: page reader, panels, link buttons
+/engine/environments/ ← one VR environment per chery-winder background (e.g. animated-bg.js)
 /shared/             ← optional small helpers (VR button, pointer) experiments may copy or import
 /vendor/three/       ← three.js for the engine and Neon Racer
 /vendor/pdfjs/       ← optional, for reading PDFs in VR
@@ -52,7 +53,8 @@ there it's one app loading content, not unrelated programs sharing a page.
 
 - A smaller **ENTER VR** button sits off to the side of the 2D hub.
 - Pressing it starts the VR site engine, which reads the same `index.html` and builds the
-  lobby: an intro panel, a card for each experiment and a background doodad.
+  lobby: an intro panel, a card for each experiment, inside the **"Warp Grid" dome** (the VR
+  version of `animated_bg`).
 - From the VR hub, chery-winder.com loads **inside the same VR session**. The engine just
   reads the next page and swaps panels.
 - Picking an experiment card in VR **first opens its intro page in VR**, still in the same
@@ -92,8 +94,9 @@ learn about an experiment.
 - Standalone experiments run on their own page, so the browser frees everything when you
   leave. Nothing piles up.
 - The engine does load and unload pages within one VR session, but it's one codebase making
-  the same kinds of things (text panels, image tiles, doodads), so it has one clean-up path
-  to get right. Doodads are unloaded when you leave a page. Worth a memory check on the
+  the same kinds of things (text panels, image tiles, environments), so it has one clean-up
+  path to get right. Panels are unloaded when you leave a page; the environment is only torn
+  down when the next page uses a different background. Worth a memory check on the
   Quest after browsing many pages, but the risk is far smaller than swapping whole games.
 
 ### Rejected: one page hosting every experiment with a shared renderer
@@ -136,16 +139,12 @@ page template while building the engine.
 
 **Same origin, which makes this easy.** The sandbox (`mhwinder.github.io/vibe-vr-sandbox/`)
 and the site (`mhwinder.github.io/chery-winder.com/`) are both on `mhwinder.github.io`, so
-the browser treats them as one site. The engine can `fetch()` any page with no CORS setup,
-and can load a background or demo in a hidden same-origin `<iframe>` and reach straight into
-it to grab its `<canvas>`. That `<iframe>` also keeps each demo's global variables
-(`init`, `draw`, `timer`, used by nearly all of them) away from the engine and each other.
+the browser treats them as one site. The engine can `fetch()` any page with no CORS setup.
 
 Why Pages rather than reading the public repo's raw files (`raw.githubusercontent.com`):
 raw files can be fetched as text and images, but they're served as plain text, so the
-browser refuses to *run* JavaScript from them. The canvas demos and background doodads need
-their JS to run, which rules raw files out. Raw is also not meant as a website host. Pages
-serves everything with the right file types.
+browser refuses to *run* JavaScript from them, so the demos couldn't be opened from there.
+Raw is also not meant as a website host. Pages serves everything with the right file types.
 
 (Alternative not taken: one `.htaccess` line on Dreamhost,
 `Header set Access-Control-Allow-Origin "*"`, would let the VR app read the live site
@@ -157,8 +156,8 @@ directly.)
 |---|---|
 | Standard pages (text, photo grids) | Text panels plus a wall or carousel of image tiles. The consistent page format keeps the parser simple. Images are already web sized, but the engine only loads the tiles you can see. |
 | Link-list pages | A column of buttons with an icon picked from the URL (YouTube, GitHub, PDF, internal page). Internal links load the page into the scene without leaving VR. |
-| Canvas demo pages | Each becomes a VR doodad. The demo's own code draws to a hidden canvas, and that canvas is shown as a live texture on a screen, dome or sky. Demos that respond to the mouse need the controller pointer turned into fake mouse events, either with one shared adapter or with one per demo. |
-| Dynamic backgrounds | Each one becomes a VR doodad in the distance, the same way as the canvas demos. |
+| Canvas demo pages | Links that exit to the browser, like YouTube. Favourites can be remade natively in VR later, as environments or experiments of their own. |
+| Dynamic backgrounds | **Replaced, not copied.** The engine looks at which background script the page loads (e.g. `javascript/animated_bg.js`) and builds its own native three.js VR environment inspired by it. See "VR environments" below. |
 | YouTube / GitHub links | These leave VR. Trigger ends the VR session and opens the link in the normal Quest browser. **Back** returns to the VR page, and ENTER VR resumes at the same panel because the URL remembers your spot. Opening a new tab while staying in VR may be blocked as a popup, so test it on the headset. |
 | Resume PDF | Read it in VR with PDF.js, which turns pages into a document you page through. This adds about 1 MB to `vendor/`. It could also exit to the Quest browser's own PDF viewer, which needs checking on the headset. Both can be offered. |
 
@@ -202,13 +201,13 @@ sites (YouTube, GitHub, itch.io, LinkedIn).
 
 **Dynamic backgrounds**
 
-| File | Used by | Draws with | Input | VR notes |
+| File | Used by | Draws with | Input | VR environment |
 |---|---|---|---|---|
-| `javascript/animated_bg.js` | every main page | **DOM divs**: a checkerboard of 100px boxes morphing square↔circle | mouse (boxes brighten near the cursor) | The site's signature look. Can't be turned into a texture as is; needs a canvas (or three.js) port. Mouse glow → controller ray hit point. |
-| `javascript/breeze_bg.js` | `404.html` | **DOM divs**: bubbles drifting across | none | Needs a canvas port. |
-| `javascript/bouncing_box.js` | its demo page | **DOM div**: one violet box | none | Trivial; port or skip. |
-| `javascript/canvas/index_bg.js` | its demo page (old mhwinder.com background) | canvas 2D: purple gradient with a wave of dark tiles | none | Runs as is. **Easiest first doodad.** |
-| `javascript/canvas/aqua_bg.js` (+ `fish.js`, `bubble.js`) | its demo page | canvas 2D: fish and bubbles | none | Runs as is. Good "aquarium" dome or screen. |
+| `javascript/animated_bg.js` | every main page | **DOM divs**: a checkerboard of 100px boxes morphing square↔circle | mouse (boxes brighten near the cursor) | **Warp Grid** (first). Mouse glow → controller ray hit point. |
+| `javascript/breeze_bg.js` | `404.html` | **DOM divs**: bubbles drifting across | none | Bubble Breeze (next). |
+| `javascript/bouncing_box.js` | its demo page | **DOM div**: one violet box | none | Skip. |
+| `javascript/canvas/index_bg.js` | its demo page (old mhwinder.com background) | canvas 2D: purple gradient with a wave of dark tiles | none | Maybe later: tile wave on a dome. |
+| `javascript/canvas/aqua_bg.js` (+ `fish.js`, `bubble.js`) | its demo page | canvas 2D: fish and bubbles | none | Maybe later: fish swimming around you. |
 | `javascript/animated_bg_original.js` | nothing on the main site | DOM divs | mouse | Older copy; ignore. |
 
 **Bugs found in `animated_bg.js`:** the script runs `init()` as soon as it loads, before
@@ -220,26 +219,74 @@ stops, so the page gets slower each time it's resized. Each loop also calls
 
 **Canvas demos** (`javascript_index.html` lists them all)
 
-| Demo | Draws with | Input | Notes |
+| Demo | Draws with | Input | In VR |
 |---|---|---|---|
-| `canvas/dot_cluster.html` | canvas 2D, fixed 800×480, `setInterval` | none | Ready to run as a doodad screen. |
-| `canvas/lightening.html`, `lightening_deluxe.html` | canvas 2D, 800×480, `setInterval` | none | Ready to run as a doodad screen. |
-| `canvas/uconn/he_cone_animation.html` | canvas 2D, 800×480 | none | Ready to run. |
-| `canvas/uconn/trajectory.html` | canvas 2D, 800×480 | form inputs + Compute button | Needs the HTML form; exit to browser, or a VR keypad later. |
-| `canvas/html_platformer/platformer.html` | canvas 2D | keyboard (arrows to move, Q/W/A/S/D to shoot) | Game; needs a controller → key adapter. |
-| `canvas/maze_of_apocrypha/maze.html` | canvas 2D (`testing/` has an old three.js 3D view) | keyboard | Game; key adapter. Also the seed for a "Maze" experiment. |
-| `vibes/first.html` | p5.js canvas, loaded from cdnjs | none | Runs as is (CDN load). |
-| `vibes/warped_paragraph.html` | **DOM text** | mouse/touch | Can't be textured; would be rebuilt in VR as its own thing. |
+| `canvas/dot_cluster.html` | canvas 2D, fixed 800×480, `setInterval` | none | Exit to browser. |
+| `canvas/lightening.html`, `lightening_deluxe.html` | canvas 2D, 800×480, `setInterval` | none | Exit to browser. |
+| `canvas/uconn/he_cone_animation.html` | canvas 2D, 800×480 | none | Exit to browser. |
+| `canvas/uconn/trajectory.html` | canvas 2D, 800×480 | form inputs + Compute button | Exit to browser. |
+| `canvas/html_platformer/platformer.html` | canvas 2D | keyboard (arrows to move, Q/W/A/S/D to shoot) | Exit to browser. |
+| `canvas/maze_of_apocrypha/maze.html` | canvas 2D (`testing/` has an old three.js 3D view) | keyboard | Exit to browser. Also the seed for a "Maze" experiment. |
+| `vibes/first.html` | p5.js canvas, loaded from cdnjs | none | Exit to browser. |
+| `vibes/warped_paragraph.html` | **DOM text** | mouse/touch | Exit to browser. Could be remade in VR as its own thing. |
 | `vibes/vibes_racer.html` | three.js r160 from unpkg | keyboard (A/D) | Neon Racer's ancestor. Leave it as an exit-to-browser link. |
 | `bouncing_box.html`, `breeze_bg.html`, `animated_bg.html` | DOM divs | — | The backgrounds above on a blank page. |
 
-So for the doodad host: anything that draws to a `<canvas>` can run unmodified inside a
-hidden iframe; the DOM-based backgrounds need a canvas port first.
+None of the original background code runs in VR: each background gets a VR environment
+rebuilt from scratch (below), so it doesn't matter that most are made of divs.
+
+### VR environments
+
+**Decision:** the engine never shows the original background as a flat picture. Each
+chery-winder background script maps to a custom VR environment, written from scratch in
+three.js, that keeps the original's idea and goes big with it.
+
+- **How the engine picks one:** while reading a page it notes the background `<script src>`
+  (`javascript/animated_bg.js`, `javascript/breeze_bg.js`, …) and the `<body>` gradient
+  from its inline style. A lookup table in `/engine/environments/` maps script name →
+  environment module; the gradient colours are passed in as the environment's palette. An
+  unknown or missing background gets the default environment (Warp Grid).
+- **One environment interface:** `create(scene, {palette})`, `update(dt, time, pointers)`,
+  `setPalette(colors)` and `dispose()`. `pointers` carries controller ray hits so
+  environments can react the way the originals react to the mouse.
+- **Smooth page changes:** moving between two pages with the same background keeps the
+  environment and just blends its palette, the way Neon Racer blends island palettes.
+- **Performance budget on the Quest:** one draw call for the main effect (instanced meshes
+  and shaders), a steady 72 fps, nothing allocated per frame.
+
+**First environment: Warp Grid** (from `animated_bg.js`, as seen on `javascript_index.html`)
+
+- The original: a checkerboard of 100px white-bordered boxes that each morph square → circle
+  → square on a staggered timer, over the red-orange → purple gradient
+  (`#FF4444` → `#7733ff`, "to top right"). The checkerboard's hidden boxes fade in near the
+  mouse, and the visible ones brighten.
+- In VR: a dome around the viewer, tiled with those panels. Each panel morphs square ↔
+  circle in a wave travelling across the dome, done in one instanced mesh with a
+  rounded-rectangle shader (corner radius is a per-instance value). The sky behind it is the
+  page's gradient. Where a controller ray hits the dome, the hidden half of the checkerboard
+  glows in and the visible panels brighten, with the effect lingering briefly behind the
+  ray. Room to go further once the basics work: panels pushing in or out near the ray, the
+  wave speeding up on a trigger pull, subtle parallax with a second, farther layer.
+- It's also the default environment, used behind the VR hub and on any page without a
+  known background.
+
+**Later environments** (one at a time, after Warp Grid): Bubble Breeze (`breeze_bg.js`:
+bubbles drifting past you), and, if the site starts using them as backgrounds, the old
+mhwinder.com tile wave (`canvas/index_bg.js`) and the aquarium (`canvas/aqua_bg.js`, fish
+swimming around you).
+
+### The flat background for the experiments' 2D pages
+
+The same `animated_bg` with the `javascript_index.html` gradient (red-orange → purple) is
+the background for the flat pages of every experiment: the hub and each `about.html`. They
+load `animated_bg.js` and `site_style.css` from the chery-winder.com Pages copy, so the VR
+engine picks Warp Grid for them automatically. Because every experiment page will run it,
+**fix `animated_bg.js` first** (the load error and the loops that stack up on resize).
 
 ### Optional `data-vr` hints
 
 If guessing from the HTML gets unreliable, add attributes such as `data-vr="gallery"` or
-`data-vr="doodad"` to a few elements on the site. Visitors never see them, and the engine
+`data-vr="text"` to a few elements on the site. Visitors never see them, and the engine
 uses them to lay things out deliberately. The site changes slowly and breakage in the
 experiments is acceptable, so start without hints and add them only where needed.
 
@@ -289,9 +336,8 @@ works and can be merged to `main`.
       below, which the live site has too.
 - [ ] **[You]** Click around the Pages copy on the Quest browser once, to make sure it looks
       right there.
-- [ ] **[Both]** Choose the first doodad (see "Open questions"; Claude suggests `index_bg`).
-- [ ] *Optional:* **[Claude]** Fix the `animated_bg.js` load error and stacking resize loops (see
-      survey). Small change in the chery-winder.com repo, then upload to Dreamhost.
+- [x] **[Both]** Choose the first background for VR: `animated_bg`, as Warp Grid (see
+      "VR environments").
 - [ ] *Optional:* **[Claude]** A GitHub Action that uploads the site to Dreamhost on every
       push, so the repo becomes the one place you edit. Needs Dreamhost SFTP details stored
       as GitHub secrets **[You]**.
@@ -320,11 +366,15 @@ works and can be merged to `main`.
 
 ### Phase 3: chery-winder look for the 2D hub
 
+- [ ] **[Claude]** Fix `animated_bg.js` in the chery-winder.com repo: don't run `init()`
+      before `<body>` exists, and make `init()` safe to call again (one `mousemove` listener,
+      one animation loop, rebuild the grid on resize). **[You]** upload it to Dreamhost.
 - [ ] **[Claude]** Link the hub to chery-winder's CSS straight from its Pages site (no
       copy), then add hub-specific tweaks in a small local stylesheet.
-- [ ] **[Claude]** Run one of the dynamic backgrounds behind the hub, also loaded from the
-      chery-winder Pages site.
-- [ ] **[Claude]** Make Neon Racer's `about.html` use the same styling.
+- [ ] **[Claude]** Run `animated_bg.js` behind the hub, loaded from the chery-winder Pages
+      site, with the `javascript_index.html` gradient (`#FF4444` → `#7733ff`).
+- [ ] **[Claude]** Make the `about.html` template and Neon Racer's `about.html` use the same
+      styling and background.
 - [ ] **[You]** Check it on desktop, phone and the Quest browser in 2D. Merge.
 
 ### Phase 4: The VR site engine
@@ -339,7 +389,8 @@ works and can be merged to `main`.
 - [ ] **[Claude]** Layout: arrange those pieces around the viewer (text in front, galleries
       as curved walls, links as columns).
 - [ ] **[Claude]** Navigation: internal links load the next page in VR with a fade; a back
-      button; leaving a page unloads its textures and doodads.
+      button; leaving a page unloads its panels and textures, and swaps the environment if the next page's
+      background is different.
 - [ ] **[Claude]** Leaving VR: `data-vr="launch"` and outside links (YouTube, GitHub) end the
       session first, then open the link. Remember the current page in the URL so ENTER VR
       resumes there.
@@ -351,8 +402,11 @@ works and can be merged to `main`.
       `index.html`, showing the intro and a card per experiment.
 - [ ] **[Claude]** Card → that experiment's `about.html` in VR → **Launch** exits VR and
       opens the experiment.
-- [ ] **[Claude]** Put a background doodad behind the VR lobby (after Phase 6's first
-      doodad exists, or a simple placeholder until then).
+- [ ] **[Claude]** The environment system: the lookup from background script → environment,
+      the shared interface, palette from the page's gradient, and palette blending.
+- [ ] **[Claude]** **Warp Grid**: the morphing-panel dome with the gradient sky and the
+      controller-ray glow. It's behind the VR lobby and every about page.
+- [ ] **[You]** Tune Warp Grid on the Quest: panel size, dome distance, wave speed, glow.
 - [ ] **[You]** Test the full loop on the Quest: hub → card → intro → Launch → Neon Racer →
       Back to hub. Merge.
 
@@ -364,15 +418,10 @@ works and can be merged to `main`.
       link tiles, photo grid) and the two link-list pages. Archive pages exit to the browser.
 - [ ] **[Claude]** Resume PDFs (two, Mike's and Steph's): start with exit-to-browser; add the
       PDF.js in-VR viewer if you want it.
-- [ ] **[Claude]** Doodad host: run a background's or demo's own JS on a hidden canvas and
-      show that canvas as a live texture (screen, dome or sky), paused and unloaded when you
-      leave the page.
-- [ ] **[Claude]** First doodad: the background chosen in Phase 1. Then the rest of the
-      backgrounds, one at a time. The div-based ones (`animated_bg`, `breeze_bg`) need a
-      canvas port first; put the ports in the chery-winder.com repo so the 2D site can use
-      them too.
-- [ ] **[Claude]** Canvas demos as doodads, with a controller-to-mouse adapter for any that
-      need mouse input.
+- [ ] **[Claude]** Check Warp Grid picks up each page's gradient (the person pages use the
+      default blue one from `site_style.css`; the two link lists use red-orange → purple).
+- [ ] **[Claude]** More environments, one at a time: Bubble Breeze (`breeze_bg.js`) next.
+- [ ] **[Claude]** Demo links on `javascript_index.html` exit to the browser.
 - [ ] **[Both]** Add `data-vr` hints to chery-winder pages only where the guessing is wrong
       (push to the chery-winder.com repo and upload to Dreamhost).
 - [ ] **[You]** Test on the Quest, including a **memory check**: browse 20+ pages back and
@@ -382,7 +431,7 @@ works and can be merged to `main`.
 
 - [ ] **[Both]** Choose one from "Neat VR ideas". Suggested first: **Infinite Neon Racer**,
       because it reuses Neon Racer's track, spline and palette code; or the **swamp
-      flyover** if you want a doodad-style project after Phase 6.
+      flyover** once you've dropped in the swamp demo zip.
 - [ ] **[Claude]** Create `/<experiment>/` with its own `index.html` and ENTER VR button,
       plus `about.html` from the template.
 - [ ] **[Claude]** Add its tile to the hub (2D and VR pick it up from `index.html`).
@@ -395,8 +444,12 @@ works and can be merged to `main`.
 - Repo name: `vibe-vr-sandbox`.
 - chery-winder content is read from the GitHub Pages copy of `mhwinder/chery-winder.com`
   (`https://mhwinder.github.io/chery-winder.com/`); Dreamhost stays as the live site.
-- Doodads run in hidden same-origin iframes; their canvas becomes a texture. DOM-based
-  backgrounds are ported to canvas first.
+- Backgrounds aren't copied into VR. The engine sees which background script a page loads
+  and swaps in a custom VR environment inspired by it. First one: **Warp Grid**, from
+  `animated_bg.js`.
+- The flat pages of every experiment (hub, `about.html`) use `animated_bg` with the
+  `javascript_index.html` gradient.
+- Canvas demos exit to the browser rather than being shown in VR.
 - Normal website first: 2D hub of tiles, each experiment on its own page. ENTER VR on the
   hub is a secondary feature that opens the VR hub → chery-winder.com engine.
 - VR carries across pages only within the engine (hub ↔ chery-winder). No shared renderer
@@ -407,12 +460,8 @@ works and can be merged to `main`.
 
 ## Open questions
 
-- Which background or demo should be the first doodad? **Suggestion: `canvas/index_bg`.** It
-  already draws to a canvas, needs no input and has no dependencies, so it tests the doodad
-  host with no porting. Second: a canvas port of `animated_bg`, the background every page
-  shows, so the VR site looks like the real one.
-- Where is the swamp demo mentioned under "Neat VR ideas"? It isn't in the
-  chery-winder.com repo.
+- None right now. (The swamp demo is a zip in an earlier Claude chat; you'll drop it in
+  when the flyover experiment starts.)
 
 ## Neat VR ideas
 
@@ -422,7 +471,7 @@ Future experiments for the sandbox. Each would be its own self-contained page.
   and dropped behind, with difficulty and speed ramping up. It reuses the spline, track and
   palette code and the island colour blending.
 - **Procedural terrain flyover.** Fly over endless generated terrain, based on the swamp
-  demo from chery-winder.com. Terrain built in chunks around the player, with fog to hide
+  demo (a zip from an earlier Claude chat; you'll add it to the repo when we start this). Terrain built in chunks around the player, with fog to hide
   the edge. Could borrow Neon Racer's jet/hover flight controls.
 - **Something really kinetic.** Arm-swing locomotion in the style of games like Gorilla
   Tag: push off the ground and walls with your hands to run and climb. Add shooting or
