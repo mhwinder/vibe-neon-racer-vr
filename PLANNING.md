@@ -206,8 +206,8 @@ sites (YouTube, GitHub, itch.io, LinkedIn).
 | `javascript/animated_bg.js` | every main page | **DOM divs**: a checkerboard of 100px boxes morphing square↔circle | mouse (boxes brighten near the cursor) | **Warp Grid** (first). Mouse glow → controller ray hit point. |
 | `javascript/breeze_bg.js` | `404.html` | **DOM divs**: bubbles drifting across | none | Bubble Breeze (next). |
 | `javascript/bouncing_box.js` | its demo page | **DOM div**: one violet box | none | Skip. |
-| `javascript/canvas/index_bg.js` | its demo page (old mhwinder.com background) | canvas 2D: purple gradient with a wave of dark tiles | none | Maybe later: tile wave on a dome. |
-| `javascript/canvas/aqua_bg.js` (+ `fish.js`, `bubble.js`) | its demo page | canvas 2D: fish and bubbles | none | Maybe later: fish swimming around you. |
+| `javascript/canvas/index_bg.js` | its demo page (old mhwinder.com background) | canvas 2D: purple gradient with a wave of dark tiles | none | **Old Index**. |
+| `javascript/canvas/aqua_bg.js` (+ `fish.js`, `bubble.js`) | its demo page | canvas 2D: fish and bubbles | none | **Aquarium**. |
 | `javascript/animated_bg_original.js` | nothing on the main site | DOM divs | mouse | Older copy; ignore. |
 
 **Bugs found in `animated_bg.js`:** the script runs `init()` as soon as it loads, before
@@ -270,10 +270,21 @@ three.js, that keeps the original's idea and goes big with it.
 - It's also the default environment, used behind the VR hub and on any page without a
   known background.
 
-**Later environments** (one at a time, after Warp Grid): Bubble Breeze (`breeze_bg.js`:
-bubbles drifting past you), and, if the site starts using them as backgrounds, the old
-mhwinder.com tile wave (`canvas/index_bg.js`) and the aquarium (`canvas/aqua_bg.js`, fish
-swimming around you).
+**The four environments** (decided). Warp Grid first, then the others one at a time:
+
+| Environment | From | Used by | Idea |
+|---|---|---|---|
+| **Warp Grid** | `javascript/animated_bg.js` | every main chery-winder page, the sandbox hub and about pages, and the default | Dome of panels morphing square ↔ circle, glowing where you point (above). |
+| **Bubble Breeze** | `javascript/breeze_bg.js` | `404.html` | Bubbles of all sizes drifting past and around you on a breeze that sways, fading in and out at the edges of the space like the original fades at the window edges. |
+| **Aquarium** | `javascript/canvas/aqua_bg.js` | its demo page | You're inside the tank: the blue gradient as water, fish swimming around you at different depths, bubbles rising from below. |
+| **Old Index** | `javascript/canvas/index_bg.js` | `archive/mhwinder_2023_index.html`, `archive/about_2021.html`, `about_2023.html` | The old mhwinder.com background: the purple-to-plum gradient behind a field of dark tiles shifting in a diagonal wave, as a floor and walls of tiles around you. |
+
+`bouncing_box.js` has no environment of its own and gets the default.
+
+**Background demo pages switch the environment.** Opening one of the backgrounds' own demo
+pages in VR (`animated_bg.html`, `breeze_bg.html`, `canvas/aqua_bg.html`,
+`canvas/index_bg.html`) changes the environment to that background, rather than showing the
+flat original on a panel.
 
 ### The flat background for the experiments' 2D pages
 
@@ -454,7 +465,9 @@ transition and canvas panels with keyboard input.
       PDF.js in-VR viewer if you want it.
 - [ ] **[Claude]** Check Warp Grid picks up each page's gradient (the person pages use the
       default blue one from `site_style.css`; the two link lists use red-orange → purple).
-- [ ] **[Claude]** More environments, one at a time: Bubble Breeze (`breeze_bg.js`) next.
+- [ ] **[Claude]** The other three environments, one at a time: Bubble Breeze, Aquarium,
+      Old Index. Each gets a **[You]** tuning pass on the Quest.
+- [ ] **[Claude]** Background demo pages switch the environment instead of opening a panel.
 - [ ] **[Claude]** Go through every demo on `javascript_index.html` on its panel; map extra
       keys (the platformer's Q/W/A/S/D shooting) to controller buttons where needed.
 - [ ] **[Both]** Add `data-vr` hints to chery-winder pages only where the guessing is wrong
@@ -487,6 +500,10 @@ transition and canvas panels with keyboard input.
 - Content pages are drums read left to right: hero left, text and links centred, pictures
   two tall to the right. Links show far-off previews of where they go.
 - Canvas pages show on one panel in front of you and keep the previous environment.
+- Four VR environments: Warp Grid, Bubble Breeze, Aquarium and Old Index.
+- The old college website (`archive/undergrad/`, including the UNH Wildlife Society site) is
+  left out of VR for now: the `SKIP` list in `engine/src/reader.js` drops links to it, and
+  opening it directly sends it to the browser.
 - Normal website first: 2D hub of tiles, each experiment on its own page. ENTER VR on the
   hub is a secondary feature that opens the VR hub → chery-winder.com engine.
 - VR carries across pages only within the engine (hub ↔ chery-winder). No shared renderer
@@ -496,6 +513,15 @@ transition and canvas panels with keyboard input.
 - The hub reuses chery-winder.com's backgrounds and CSS/JS styling.
 
 ## Open questions
+
+- **Pages shown as they are, on a panel.** A quick test copied pages into a picture with the
+  html2canvas library (about 200 KB, vendored, no CDN). The old mhwinder.com home page came
+  out almost identical, live canvas background included. On Mike's page the only miss was
+  the page's background gradient. Each copy took 90–230 ms on a desktop, so expect roughly
+  0.5–1 s on the Quest: fine for a still page that re-copies after you scroll or click,
+  not for live animation. Clicks would reach the real page underneath the same way the
+  canvas panel does now. Good for the archive pages and pages built from page elements
+  (like the warped-text demo); about a day's work. Not started.
 
 - None right now. (The swamp demo is a zip in an earlier Claude chat; you'll drop it in
   when the flyover experiment starts.)

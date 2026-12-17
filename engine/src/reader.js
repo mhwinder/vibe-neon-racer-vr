@@ -10,7 +10,14 @@
 //   browser  – anything else: opened in the normal browser
 
 export const DEFAULT_PALETTE = ['#2222ff', '#ccccff']; // site_style.css body gradient
-const BACKGROUNDS = ['animated_bg.js', 'breeze_bg.js', 'bouncing_box.js'];
+const BACKGROUNDS = ['animated_bg.js', 'breeze_bg.js', 'bouncing_box.js', 'index_bg.js', 'aqua_bg.js'];
+
+// Pages left out of VR for now: links to them are dropped from the layout, and
+// opening one directly sends it to the normal browser.
+const SKIP = [
+  /\/archive\/undergrad\//,   // the old college website and the UNH Wildlife Society site
+];
+export function skipped(href) { return SKIP.some((re) => re.test(String(href || ''))); }
 
 const cache = new Map(); // url -> Promise<page>
 
@@ -25,6 +32,7 @@ export function linkKind(href) {
   if (u.protocol !== 'http:' && u.protocol !== 'https:') return 'browser';
   if (/\.(pdf|zip|png|jpe?g|gif|svg|mp4|webm)$/i.test(u.pathname)) return 'browser';
   if (!sameOrigin(u.href)) return 'browser';
+  if (skipped(u.href)) return 'browser';
   return 'page';
 }
 
@@ -125,7 +133,8 @@ export function parse(doc, url, html = '') {
       if (node.nodeType === 1 && /^H[1-3]$/.test(node.tagName)) { sec = { heading: clean(textOf(node)), links: [] }; page.sections.push(sec); continue; }
       if (node.nodeType === 1 && node.tagName === 'A') {
         if (!sec) { sec = { heading: '', links: [] }; page.sections.push(sec); }
-        sec.links.push({ href: abs(node.getAttribute('href')), label: clean(textOf(node)), note: '' });
+        const href = abs(node.getAttribute('href'));
+        sec.links.push({ href, label: clean(textOf(node)), note: '', skip: skipped(href) });
         continue;
       }
       if (node.nodeType === 3 && sec && sec.links.length) {
@@ -135,6 +144,8 @@ export function parse(doc, url, html = '') {
     }
     take(ld);
   });
+  page.sections.forEach((sec) => { sec.links = sec.links.filter((l) => !l.skip); });
+  page.sections = page.sections.filter((sec) => sec.links.length);
 
   // Gallery: div.grid_div pictures (square) or data-vr="gallery" figures
   const galSec = root.querySelector('[data-vr="gallery"]');
@@ -165,13 +176,16 @@ export function parse(doc, url, html = '') {
     take(el);
   });
 
+  page.cards = page.cards.filter((c) => !skipped(c.href));
+  page.icons = page.icons.filter((c) => !skipped(c.href));
+
   // Remaining links in the root (e.g. "Source on GitHub")
   root.querySelectorAll('a[href]').forEach((a) => {
     const href = abs(a.getAttribute('href'));
     if (!href || page.extraLinks.some((l) => l.href === href)) return;
     if (isUsed(a) && !a.closest('[data-vr="build"], .build, p, section')) return;
     if (a.closest('.link_div, a.tile_div, a.grid_div, .xp_tile')) return;
-    if (a.matches('[data-vr="back"], [data-vr="launch"]')) return;
+    if (a.matches('[data-vr="back"], [data-vr="launch"]') || skipped(href)) return;
     page.extraLinks.push({ href, label: clean(textOf(a)) });
   });
 
