@@ -1,8 +1,8 @@
 # Planning: from Neon Racer to a WebXR experiment hub
 
-Status: Phases 1–4 built and merged; Warp Grid and Bubble Breeze merged. On the branch:
-**Aquarium**, the **chery-winder.com in VR** tile and intro page, and bigger Warp Grid panels.
-Next: Quest tuning, then Old Index.
+Status: Phases 1–4 built and merged; Warp Grid, Bubble Breeze, Aquarium and the
+chery-winder.com in VR tile merged. On the branch: **Old Index** (all four environments now
+built) and Warp Grid's sheen. Next: Quest tuning, then the demo key mapping.
 
 ## Goal
 
@@ -462,7 +462,10 @@ transition and canvas panels with keyboard input.
 - [x] **[You]** First Quest look at Warp Grid: distance and glow are right; panels changed to
       a third as many at three times the area (`CELL` 1 → 1.73 m, `STEP` 1.2 → 2.08 m, glow
       radius 3.3 → 4.5 m so it still covers about two panels).
-- [ ] **[You]** Check the new panel size on the Quest, and the frame rate.
+- [x] **[Claude]** Specular sheen on the panels: each is shaded as a slightly domed sheet of
+      glass with a bevelled rim. One light circles the dome about once a minute; another rides
+      2 m out along your ray (brighter with the trigger held), so panels glint where you point.
+- [ ] **[You]** Check the new panel size and the sheen on the Quest, and the frame rate.
 - [ ] **[You]** Test the full loop on the Quest: hub → card → intro → Launch → Neon Racer →
       Back to hub. Merge.
 
@@ -496,7 +499,18 @@ transition and canvas panels with keyboard input.
       the trigger at a fish to startle it (it darts off, wiggling hard); hold the trigger to
       blow bubbles from your hand.
 - [ ] **[You]** Tune Aquarium on the Quest (fish count, size, distance, bubbles).
-- [ ] **[Claude]** Old Index. It gets a **[You]** tuning pass.
+- [x] **[Claude]** **Old Index** (`engine/src/environments/old-index.js`): a round room of
+      the original's tiles (1 m, the original's 80 px with its 5 px gaps): a floor at your real
+      floor height and a 13 m wall 16 m out, open to the gradient sky (#330066 above, #660033
+      below). The original's diagonal wave (darkness = 1 − clamp(sin((i + j)·0.5 − t)), 60°/s)
+      runs across the floor and spirals up the wall; dark tiles stand 12 cm proud. Tiles clear
+      in a torch beam where you point; pull the trigger to send a ripple out from that spot.
+- [x] **[Claude]** The archive's 2021–2023 mhwinder.com pages (`mhwinder_2023_index.html`,
+      `about_2021.html`, `about_2023.html`) have no `.body_div`: the reader now reads a page
+      with a known background and links or paragraphs straight from `<body>`, with `a.tile`
+      links as icons, the first picture as the hero and the rest as the gallery. They show in
+      Old Index. Pages without a known background (the maze, the lab timer) stay canvas panels.
+- [ ] **[You]** Tune Old Index on the Quest (tile size, wall distance, torch, ripple).
 - [x] **[Claude]** Background demo pages (`animated_bg.html`, `breeze_bg.html`, and later
       `canvas/aqua_bg.html`, `canvas/index_bg.html`) switch the environment instead of
       opening a panel, with the page title, BACK and "The original" (opens in the browser).

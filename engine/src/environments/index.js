@@ -8,18 +8,17 @@
 // held, so an environment can react to where you point. `centre` is the
 // viewer's head-height centre (the drum's centre).
 
-import { createGradientSky } from './gradient-sky.js';
 import { createWarpGrid } from './warp-grid.js';
 import { createBubbleBreeze } from './bubble-breeze.js';
 import { createAquarium } from './aquarium.js';
+import { createOldIndex } from './old-index.js';
 
 // Background script name → environment factory.
-// To come: 'index_bg.js' → Old Index. Until then it uses the gradient sky.
 const BY_SCRIPT = {
   'animated_bg.js': createWarpGrid,
   'breeze_bg.js': createBubbleBreeze,
   'aqua_bg.js': createAquarium,
-  'index_bg.js': createGradientSky,
+  'index_bg.js': createOldIndex,
 };
 const DEFAULT = createWarpGrid;
 

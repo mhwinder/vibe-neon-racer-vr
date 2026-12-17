@@ -82,7 +82,12 @@ export function parse(doc, url, html = '') {
     cards: [], icons: [], sections: [], extraLinks: [], gallery: null, backHref: null,
   };
 
-  const root = doc.querySelector('[data-vr="hub"], [data-vr="about"]') || doc.querySelector('.body_div');
+  let root = doc.querySelector('[data-vr="hub"], [data-vr="about"]') || doc.querySelector('.body_div');
+  // Older pages (the archive's 2021–2023 mhwinder.com pages) put their content
+  // straight in <body> over a background canvas. Read those as content when
+  // there's more than a demo's one-line caption: links, or a few paragraphs.
+  const legacy = !root && !!page.bg.script && doc.body && (doc.body.querySelector('a[href]') || doc.body.querySelectorAll('p').length >= 2);
+  if (legacy) root = doc.body;
   if (!root) {
     page.kind = (doc.querySelector('canvas') || doc.querySelector('script')) ? 'app' : 'browser';
     return page;
@@ -106,7 +111,8 @@ export function parse(doc, url, html = '') {
 
   // Hero: data-vr="hero", or the first picture that's a direct child of the root
   const heroEl = root.querySelector('[data-vr="hero"]') ||
-    [...root.children].find((c) => c.tagName === 'IMG');
+    [...root.children].find((c) => c.tagName === 'IMG') ||
+    (legacy ? root.querySelector('div > img') : null);
   if (heroEl) {
     page.hero = { src: abs(heroEl.getAttribute('src')), alt: heroEl.getAttribute('alt') || '', objectPosition: objPos(heroEl), wide: heroEl.matches('[data-vr="hero"]') };
     take(heroEl);
@@ -133,8 +139,9 @@ export function parse(doc, url, html = '') {
     take(a);
   });
 
-  // Link icons: a.tile_div
-  root.querySelectorAll('a.tile_div').forEach((a) => {
+  // Link icons: a.tile_div (and the older pages' a.tile)
+  root.querySelectorAll('a.tile_div, a.tile').forEach((a) => {
+    if (isUsed(a)) return;
     const img = a.querySelector('img');
     page.icons.push({ href: abs(a.getAttribute('href')), label: clean(textOf(a.querySelector('h2') || a)), src: img ? abs(img.getAttribute('src')) : null });
     take(a);
@@ -173,6 +180,10 @@ export function parse(doc, url, html = '') {
     const items = [...root.querySelectorAll('div.grid_div img')].map((img) => ({ src: abs(img.getAttribute('src')), caption: '', objectPosition: objPos(img) }));
     root.querySelectorAll('div.grid_div').forEach(take);
     if (items.length) page.gallery = { aspect: 1, items };
+  }
+  if (legacy && !page.gallery) {
+    const items = [...root.querySelectorAll('img')].filter((img) => !isUsed(img)).map((img) => ({ src: abs(img.getAttribute('src')), caption: img.getAttribute('alt') || '', objectPosition: objPos(img) }));
+    if (items.length) page.gallery = { aspect: 4 / 3, items };
   }
 
   // Text: p.my_text, data-vr text sections, then any other paragraphs
