@@ -26,6 +26,7 @@ neon-racer/           Neon Racer: index.html, src/, about.html, docs/, DESIGN.md
 chery-winder-vr/      chery-winder.com in VR: about.html and docs/ (it runs on engine/)
 PLANNING.md           the roadmap: the hub, the VR site engine, chery-winder.com in VR
 TODO.md               the running list: chores, bugs, Quest checks, ideas
+CLAUDE.md             notes for Claude: how we work, adding an experiment, testing
 ```
 
 No build step and no installs: plain HTML and ES modules.
