@@ -223,7 +223,20 @@ function activate(it) {
   const a = it.action;
   if (a.type === 'back') return back();
   if (a.type === 'page') return navigate(a.href, { from: it.owner || it });
+  // A Launch into this engine (chery-winder.com in VR) stays in VR.
+  const inner = engineTarget(a.href);
+  if (inner) return navigate(inner, { from: it.owner || it });
   return exitTo(a.href); // browser, launch
+}
+
+// If href opens this engine, the page it would open; otherwise null.
+function engineTarget(href) {
+  try {
+    const u = new URL(href, location.href);
+    const here = new URL('./', location.href);
+    if (u.origin !== here.origin || !(u.pathname === here.pathname || u.pathname === here.pathname + 'index.html')) return null;
+    return new URL(u.searchParams.get('page') || '../index.html', u.href).href;
+  } catch { return null; }
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

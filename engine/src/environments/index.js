@@ -11,14 +11,14 @@
 import { createGradientSky } from './gradient-sky.js';
 import { createWarpGrid } from './warp-grid.js';
 import { createBubbleBreeze } from './bubble-breeze.js';
+import { createAquarium } from './aquarium.js';
 
 // Background script name → environment factory.
-// To come: 'aqua_bg.js' → Aquarium, 'index_bg.js' → Old Index. Until then
-// they use the gradient sky.
+// To come: 'index_bg.js' → Old Index. Until then it uses the gradient sky.
 const BY_SCRIPT = {
   'animated_bg.js': createWarpGrid,
   'breeze_bg.js': createBubbleBreeze,
-  'aqua_bg.js': createGradientSky,
+  'aqua_bg.js': createAquarium,
   'index_bg.js': createGradientSky,
 };
 const DEFAULT = createWarpGrid;

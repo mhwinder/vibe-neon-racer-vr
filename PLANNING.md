@@ -1,7 +1,8 @@
 # Planning: from Neon Racer to a WebXR experiment hub
 
-Status: Phases 1–4 built and merged; Warp Grid merged. **Bubble Breeze built** on the branch.
-Next: Quest tuning, Aquarium, Old Index, and the hub's ENTER VR button.
+Status: Phases 1–4 built and merged; Warp Grid and Bubble Breeze merged. On the branch:
+**Aquarium**, the **chery-winder.com in VR** tile and intro page, and bigger Warp Grid panels.
+Next: Quest tuning, then Old Index.
 
 ## Goal
 
@@ -451,26 +452,30 @@ transition and canvas panels with keyboard input.
       the shared interface (`create` / `update(dt, time, pointers, centre)` / `setPalette` /
       `dispose`), palette from the page's gradient, and palette blending. Pointers are the
       controller rays (or the mouse ray) and whether each trigger is held.
-- [x] **[Claude]** **Warp Grid** (`engine/src/environments/warp-grid.js`): about 2,100 panels
-      on a 17 m dome from 48° below the horizon to 72° above, one instanced draw call. Each
+- [x] **[Claude]** **Warp Grid** (`engine/src/environments/warp-grid.js`): about 700 panels,
+      1.73 m each (after your first Quest look: a third as many, three times the size), on a 17 m dome from 48° below the horizon to 72° above, one instanced draw call. Each
       panel's white border morphs square ↔ circle on the original's timer (n × 10° + 30°/s),
       the hidden half of the checkerboard glows in where you point and the rest brightens,
       glowing panels lean up to 1.6 m towards you, the glow trails behind the ray for about
       0.6 s, and holding a trigger speeds the wave up 3.5×. The page gradient is the sky.
       It's the default too, so the VR lobby and about pages already use it.
-- [ ] **[You]** Tune Warp Grid on the Quest: panel size and spacing (`CELL`, `STEP`), dome
-      distance (`DOME_R`), wave speed, glow radius and lean, and frame rate.
+- [x] **[You]** First Quest look at Warp Grid: distance and glow are right; panels changed to
+      a third as many at three times the area (`CELL` 1 → 1.73 m, `STEP` 1.2 → 2.08 m, glow
+      radius 3.3 → 4.5 m so it still covers about two panels).
+- [ ] **[You]** Check the new panel size on the Quest, and the frame rate.
 - [ ] **[You]** Test the full loop on the Quest: hub → card → intro → Launch → Neon Racer →
       Back to hub. Merge.
 
 ### Phase 6: chery-winder.com in VR
 
-- [ ] **[Claude]** Point the engine at `https://mhwinder.github.io/chery-winder.com/` and add a
-      tile for it on the hub plus its own `about.html`.
-- [ ] **[Claude]** Handle each page type from the Phase 1 survey: home, person pages (bio,
-      link tiles, photo grid) and the two link-list pages. Archive pages exit to the browser.
-- [ ] **[Claude]** Resume PDFs (two, Mike's and Steph's): start with exit-to-browser; add the
-      PDF.js in-VR viewer if you want it.
+- [x] **[Claude]** `chery-winder-vr/about.html` and its hub tile. Launch opens
+      `/engine/?page=/chery-winder.com/index.html`; from inside VR (hub → card → intro →
+      Launch) it stays in VR and goes straight to the site, with BACK returning to the intro.
+- [x] **[Claude]** Each page type from the Phase 1 survey: home, person pages (bio, link
+      tiles, photo grid) and the two link-list pages (built in Phase 4). The old college
+      pages open in the browser.
+- [x] **[Claude]** Resume PDFs open in the browser.
+- [ ] **[Claude]** A PDF.js in-VR viewer for the resumes, if you want it.
 - [ ] **[Claude]** Check Warp Grid picks up each page's gradient (the person pages use the
       default blue one from `site_style.css`; the two link lists use red-orange → purple).
 - [x] **[Claude]** **Bubble Breeze** (`engine/src/environments/bubble-breeze.js`): 520
@@ -480,7 +485,18 @@ transition and canvas panels with keyboard input.
       circle you; they fade at the edges of the space and near you, and wrap back in
       upwind. Hold a trigger to blow a gust along your ray.
 - [ ] **[You]** Tune Bubble Breeze on the Quest (count, sizes, speed, gust).
-- [ ] **[Claude]** Aquarium, then Old Index. Each gets a **[You]** tuning pass.
+- [x] **[Claude]** **Aquarium** (`engine/src/environments/aquarium.js`): you're inside the
+      tank, its water the original's gradient (#33beFF above, #7777FF below, darker deep
+      down) with faint light shafts from the surface. 16 fish in the original's three
+      colours and sizes (a scale-1 fish is 1.6 m), each built like the original from a
+      triangle head, 8 vertebra blocks (65–95 px tall) and a trapezoid tail, the wiggle
+      running sideways down the body at the original's 3° a frame. They swim straight passes
+      past and around you at different depths, 2.9–6.6 m away, and turn back at the far
+      walls. 220 translucent bubbles rise from below with a little jitter. Point and pull
+      the trigger at a fish to startle it (it darts off, wiggling hard); hold the trigger to
+      blow bubbles from your hand.
+- [ ] **[You]** Tune Aquarium on the Quest (fish count, size, distance, bubbles).
+- [ ] **[Claude]** Old Index. It gets a **[You]** tuning pass.
 - [x] **[Claude]** Background demo pages (`animated_bg.html`, `breeze_bg.html`, and later
       `canvas/aqua_bg.html`, `canvas/index_bg.html`) switch the environment instead of
       opening a panel, with the page title, BACK and "The original" (opens in the browser).

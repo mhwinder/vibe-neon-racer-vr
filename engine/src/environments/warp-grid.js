@@ -15,10 +15,10 @@ import * as THREE from 'three';
 import { createSky } from './sky.js';
 
 const DOME_R = 17;          // m
-const CELL = 1.0;           // panel size (m), like the original's 100 px box
-const STEP = 1.2;           // panel + gap, like 100 px + 20 px
+const CELL = 1.73;          // panel size (m): 3× the area of the first build's 1 m panels
+const STEP = 2.08;          // panel + gap, the original's 100 px + 20 px proportions (≈ 1/3 the panels)
 const ELEV_MIN = -48 * Math.PI / 180, ELEV_MAX = 72 * Math.PI / 180;
-const GLOW_R = 3.3;         // glow radius in metres on the dome (the original's 250 px ≈ 2 cells)
+const GLOW_R = 4.5;         // glow radius in metres on the dome (≈ 2 panels, like the original's 250 px)
 const TRAIL = 6;            // glow samples kept per pointer
 const MAX_GLOW = 16;
 const WAVE_DEG_PER_S = 30;  // original: +0.5° per frame at 60 fps

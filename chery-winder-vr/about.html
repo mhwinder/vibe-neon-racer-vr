@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>chery-winder.com in VR</title>
+  <meta name="description" content="The family website as panels around you, inside VR environments built from its backgrounds." />
+  <!-- chery-winder.com look: its stylesheet and animated background, from its Pages copy -->
+  <link rel="stylesheet" href="https://mhwinder.github.io/chery-winder.com/site_style.css" />
+  <link rel="stylesheet" href="../shared/sandbox.css" />
+  <script src="https://mhwinder.github.io/chery-winder.com/javascript/animated_bg.js"></script>
+</head>
+<body style="background: linear-gradient(to top right, #FF4444 0%, #7733ff 100%);" onload="init()">
+  <div class="body_div" data-vr="about">
+    <p class="nav"><a href="../" data-vr="back">← Back to hub</a></p>
+
+    <h1 class="my_text" data-vr="title">chery-winder.com in VR</h1>
+    <p class="my_text tagline" data-vr="tagline">The family website as panels around you, inside VR environments built from its backgrounds.</p>
+
+    <img class="hero" data-vr="hero" src="docs/hero.jpg" alt="The chery-winder.com front page in VR: the family photo on the left, the four family pictures in the middle, and previews of their pages floating above" />
+
+    <!-- Opens the VR site engine on the site's front page (its GitHub Pages copy). -->
+    <a class="launch" data-vr="launch" href="../engine/?page=%2Fchery-winder.com%2Findex.html">LAUNCH</a>
+
+    <section class="my_text" data-vr="gallery">
+      <h2>Screenshots</h2>
+      <div class="gallery">
+        <figure><img src="docs/mike.jpg" alt="Mike's page: text and link icons in the middle, photos two rows tall curving off to the right" /><figcaption>A page laid out sideways: turn the drum to see the photos</figcaption></figure>
+        <figure><img src="docs/javascript.jpg" alt="The JavaScript experiments index in VR" /><figcaption>The JavaScript experiments</figcaption></figure>
+        <figure><img src="docs/breeze.jpg" alt="Bubble Breeze: white-ringed bubbles drifting around you" /><figcaption>Bubble Breeze</figcaption></figure>
+        <figure><img src="docs/aquarium.jpg" alt="Aquarium: block fish and rising bubbles in blue water" /><figcaption>Aquarium</figcaption></figure>
+      </div>
+    </section>
+
+    <section class="my_text" data-vr="description">
+      <h2>About</h2>
+      <p>This reads the real chery-winder.com pages and lays them out around you. Where the site
+        scrolls down, VR turns sideways: the big first picture sits left of centre, text and links
+        in the middle, and the rest of the photos curve off to the right, two rows tall.</p>
+      <p>Each page's animated background becomes a VR environment built from scratch: Warp Grid
+        (the boxes that turn into circles), Bubble Breeze and Aquarium so far, with Old Index to come.
+        Previews of the pages a link goes to float in the distance; pick one and you fly into it.</p>
+      <p>Pages that are a single canvas demo play on a panel in front of you. The old college
+        website, PDFs and other sites open in the normal Quest browser.</p>
+    </section>
+
+    <section class="my_text" data-vr="controls">
+      <h2>Controls</h2>
+      <h3>VR</h3>
+      <table>
+        <tr><td>Trigger</td><td>Open what you point at</td></tr>
+        <tr><td>Thumbstick left / right</td><td>Turn the drum of panels</td></tr>
+        <tr><td>Grip + move</td><td>Drag the drum round</td></tr>
+        <tr><td>B / Y</td><td>Back</td></tr>
+        <tr><td>Trigger on the background</td><td>Play with the environment (glow, gusts, startle the fish)</td></tr>
+      </table>
+      <h3>Desktop</h3>
+      <table>
+        <tr><td>Drag or scroll</td><td>Turn the drum</td></tr>
+        <tr><td>Right-drag</td><td>Look around</td></tr>
+        <tr><td>Click</td><td>Open</td></tr>
+        <tr><td>Esc</td><td>Back</td></tr>
+      </table>
+    </section>
+
+    <section class="my_text" data-vr="requirements">
+      <h2>Requirements</h2>
+      <ul>
+        <li>Meta Quest (Quest Browser), standing or seated</li>
+        <li>Also works on a desktop browser with a mouse</li>
+      </ul>
+    </section>
+
+    <p class="my_text build" data-vr="build">Build 2026-12-17 · <a href="https://github.com/mhwinder/vibe-vr-sandbox/tree/main/engine">Source on GitHub</a></p>
+  </div>
+</body>
+</html>
