@@ -3,12 +3,13 @@
 // Each loaded chunk keeps its instance arrays. Every few frames we work out what each chunk
 // should show from its nearest point to the duck:
 //   - trees as blobs when near, as billboards when far (they're 80 triangles vs 2);
-//   - reeds, cattails and lilies only near (they also shrink away in the shader, so no pop);
+//   - reeds, cattails and lilies near, and half of them out to twice as far (both halves
+//     shrink away in the shader, so no pop);
 //   - snags and towers always.
 // Changes are applied nearest-first, a few per frame, so a fast dive doesn't stall a frame.
 import * as THREE from 'three';
-import { CHUNK, VIEW, TREE_MESH_DIST, DETAIL_DIST, DETAIL_FADE, CLOUD_CELL, CLOUD_VIEW, MAX_CHUNK_OPS, SWAMP } from './config.js';
-import { INST, KINDS, createSwampGen } from './swampgen.js';
+import { CHUNK, VIEW, TREE_MESH_DIST, DETAIL_DIST, DETAIL_FAR, DETAIL_FADE, CLOUD_CELL, CLOUD_VIEW, MAX_CHUNK_OPS, SWAMP } from './config.js';
+import { INST, KINDS, DETAIL_KINDS, createSwampGen } from './swampgen.js';
 import { makeGeoms } from './geoms.js';
 import { makeKindMaterials } from './materials.js';
 import { InstancePool } from './pools.js';
@@ -16,6 +17,7 @@ import { hashU, mulberry32, makePerlin, smoothstep, clamp } from './noise.js';
 
 const FAR = [VIEW * 0.72, VIEW];
 const DFADE = [DETAIL_DIST - DETAIL_FADE, DETAIL_DIST];
+const DFADE_FAR = [DETAIL_FAR - DETAIL_FADE * 1.5, DETAIL_FAR];
 
 export class World {
   constructor(scene, seed = SWAMP.seed) {
@@ -36,6 +38,9 @@ export class World {
       bushes: P('bushes', G.bushBlob, { wob: 1, wind: 1, season: 'bush', fade: DFADE, far: FAR }, 512, 64),
       cattails: P('cattails', G.cattail, { wind: 1, season: 'bush', fade: DFADE, far: FAR }, 256, 32),
       lilies: P('lilies', G.lily, { season: 'bush', fade: DFADE, far: FAR }, 256, 48, false),
+      bushesFar: P('bushesFar', G.bushBlob, { wob: 1, wind: 1, season: 'bush', fade: DFADE_FAR, far: FAR }, 512, 128),
+      cattailsFar: P('cattailsFar', G.cattail, { wind: 1, season: 'bush', fade: DFADE_FAR, far: FAR }, 256, 64),
+      liliesFar: P('liliesFar', G.lily, { season: 'bush', fade: DFADE_FAR, far: FAR }, 256, 96, false),
       dead0: P('dead0', G.dead0, { wind: 1, far: FAR }, 32, 128),
       dead1: P('dead1', G.dead1, { wind: 1, far: FAR }, 32, 128),
       towers: P('towers', G.tower, { far: FAR }, 4, 64),
@@ -135,7 +140,7 @@ export class World {
     for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) {
       const ci = ci0 + a, cj = cj0 + b, key = ci + ',' + cj;
       if (this.chunks.has(key)) continue;
-      const c = { ci, cj, key, state: 'want', arrays: null, h: {}, lod: { tree: null, detail: false, base: false } };
+      const c = { ci, cj, key, state: 'want', arrays: null, h: {}, lod: { tree: null, detail: false, far: false, base: false } };
       if (World.boxDist(c, pos, 0).xz < VIEW) this.chunks.set(key, c);
     }
     // request: nearest to "ahead" first, a few in flight per worker
@@ -154,14 +159,19 @@ export class World {
       const dTree = World.boxDist(c, pos, 25), dDet = World.boxDist(c, pos, 6);
       if (dTree.xz > VIEW + 64) { this.unload(c); continue; }
       if (c.state !== 'ready') continue;
-      const want = { tree: dTree.d < TREE_MESH_DIST ? 'mesh' : 'bb', detail: dDet.d < DETAIL_DIST, base: true };
-      if (want.tree !== c.lod.tree || want.detail !== c.lod.detail || !c.lod.base) todo.push({ c, want, d: dTree.d });
+      const want = { tree: dTree.d < TREE_MESH_DIST ? 'mesh' : 'bb', detail: dDet.d < DETAIL_DIST, far: dDet.d < DETAIL_FAR, base: true };
+      if (this.needs(c, want)) todo.push({ c, want, d: dTree.d });
     }
     // Dropping detail is cheap and frees work, so do all of those first (well, up to 16);
     // then add detail nearest-first, a few per frame.
-    const down = t => (t.c.lod.detail && !t.want.detail) || (t.c.lod.tree === 'mesh' && t.want.tree === 'bb');
+    const down = t => (t.c.lod.detail && !t.want.detail) || (t.c.lod.far && !t.want.far) || (t.c.lod.tree === 'mesh' && t.want.tree === 'bb');
     let downs = 0;
-    for (const t of todo) if (t.c.lod.base && down(t) && downs++ < 16) { this.apply(t.c, { ...t.c.lod, detail: t.want.detail && t.c.lod.detail, tree: t.c.lod.tree === 'mesh' && t.want.tree === 'bb' ? 'bb' : t.c.lod.tree }); t.done = !this.needs(t.c, t.want); }
+    for (const t of todo) {
+      if (!t.c.lod.base || !down(t) || downs++ >= 16) continue;
+      const l = t.c.lod;
+      this.apply(t.c, { base: true, detail: l.detail && t.want.detail, far: l.far && t.want.far, tree: l.tree === 'mesh' && t.want.tree === 'bb' ? 'bb' : l.tree });
+      t.done = !this.needs(t.c, t.want);
+    }
     todo.sort((p, q) => p.d - q.d);
     for (const t of todo) {
       if (t.done) continue;
@@ -174,7 +184,7 @@ export class World {
     this.stats.pending = pending + todo.length - Math.min(todo.length, MAX_CHUNK_OPS);
   }
 
-  needs(c, want) { return want.tree !== c.lod.tree || want.detail !== c.lod.detail || !c.lod.base; }
+  needs(c, want) { return want.tree !== c.lod.tree || want.detail !== c.lod.detail || want.far !== c.lod.far || !c.lod.base; }
 
   apply(c, want) {
     const A = c.arrays, P = this.pools, h = c.h;
@@ -188,19 +198,21 @@ export class World {
       h.trees = h.treePool.alloc(A.trees);
       c.lod.tree = want.tree;
     }
-    if (want.detail !== c.lod.detail) {
-      for (const k of ['bushes', 'cattails', 'lilies']) {
-        if (want.detail) h[k] = P[k].alloc(A[k]);
+    for (const [tier, suffix] of [['detail', ''], ['far', 'Far']]) {
+      if (want[tier] === c.lod[tier]) continue;
+      for (const b of DETAIL_KINDS) {
+        const k = b + suffix;
+        if (want[tier]) h[k] = P[k].alloc(A[k]);
         else { P[k].release(h[k]); h[k] = null; }
       }
-      c.lod.detail = want.detail;
+      c.lod[tier] = want[tier];
     }
   }
 
   unload(c) {
     const h = c.h, P = this.pools;
     if (h.trees) h.treePool.release(h.trees);
-    for (const k of ['dead0', 'dead1', 'towers', 'bushes', 'cattails', 'lilies']) if (h[k]) P[k].release(h[k]);
+    for (const k of ['dead0', 'dead1', 'towers', ...DETAIL_KINDS, ...DETAIL_KINDS.map(b => b + 'Far')]) if (h[k]) P[k].release(h[k]);
     c.h = {};
     this.chunks.delete(c.key);
   }

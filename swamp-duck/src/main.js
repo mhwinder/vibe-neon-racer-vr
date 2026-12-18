@@ -229,7 +229,7 @@ class Game {
     if (this.fpsAcc < 0.5) return;
     this.fps = this.fpsN / this.fpsAcc; this.fpsAcc = 0; this.fpsN = 0;
     const d = this.duck, info = this.renderer.info.render, ws = this.world.stats;
-    const l1 = `${this.fps.toFixed(0)} fps · ${(d.speed() * 3.6).toFixed(0)} km/h · ${d.pos.y.toFixed(0)} m${d.onWater ? ' · floating' : ''}`;
+    const l1 = `${this.fps.toFixed(0)} fps · ${(d.speed() * 3.6).toFixed(0)} km/h · ${d.pos.y.toFixed(0)} m${d.onWater ? ' · floating' : ''} · flap ${this.pilot.lastStroke.toFixed(1)}`;
     const st = this.world.drawStats();
     const l2 = `${info.calls} draws · ${Math.round(st.inst / 1000)}k things · ${ws.chunks} chunks${ws.pending ? ' (' + ws.pending + ' to do)' : ''}`;
     this.hud.mesh.visible = this.showStats && this.xr;

@@ -50,8 +50,9 @@ pixelation pass, the minimap and the slider panel.
   give them back. The whole world is about 20 draw calls, plus the same again for the
   second eye.
 - **Level of detail.** Trees are blobs within 220 m and two-triangle billboards beyond.
-  Reeds, cattails and lilies are only loaded within 150 m and shrink away before that, so
-  nothing pops. Haze hides the edge at 640 m. Clouds go out to 1.5 km.
+  Reeds, cattails and lilies come in two alternating halves: one is loaded within 150 m,
+  the other out to 300 m, so distant shores keep their reed beds at half density. Both
+  shrink away before their edge, so nothing pops. Haze hides the edge at 640 m. Clouds go out to 1.5 km.
 - **Clouds.** Clusters of flat-bottomed blobs at 30–180 m, in cloudy and clear patches,
   drifting slowly. Fly into one and the view whites out.
 
@@ -62,7 +63,9 @@ spread), your velocity swings round toward where the duck points, and drag gives
 ratio of about 12. Flaps push forward and up, harder when you're slow; off the water a flap
 is mostly a jump up, like a dabbling duck. Banking turns you, but the horizon never rolls.
 
-Arms: the downward speed of your hands, relative to your head, is the flap. Hand height
+Arms: the downward speed of your hands (in the room, doubled by `FLY.armGain`) is the flap;
+with the stats on (Y or F) the top line shows the last stroke's strength, where a trigger
+stroke is 2.4. Hand height
 difference is bank, hand spread is lift (hands together = tuck), and the tilt of both
 controllers is pitch. Sticks, triggers and the keyboard do the same, for comfort and for
 desktops.
@@ -71,7 +74,7 @@ desktops.
 
 | Option | What it does |
 |---|---|
-| `?q=low` | Draw less: 105 m detail, 150 m blob trees, 520 m view |
+| `?q=low` | Draw less: 105 m / 200 m detail, 150 m blob trees, 520 m view |
 | `?fb=0.8` | Render VR at 80% resolution |
 | `?seed=42` | A different swamp |
 | `?start=water` | Start floating instead of gliding in at 40 m |

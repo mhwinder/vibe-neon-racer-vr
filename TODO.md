@@ -31,8 +31,11 @@ Tags: **[You]** needs you (Dreamhost, the headset, GitHub settings). **[Claude]*
 
 - [ ] **[You]** Swamp Duck, first flight. Things to judge by feel (all the numbers are in
       `swamp-duck/src/config.js`, `FLY`):
-      - Flapping: does a normal flap register, and is it too easy or too tiring to stay up?
-        (`flapThrust`, `flapMin`; the help card and a whump sound mark each stroke.)
+      - Flapping (v0.2 made it about twice as strong): does a normal flap register, and is it
+        now too easy or still too tiring to stay up? Stats (Y) show `flap` for the last stroke;
+        a trigger stroke is 2.4. Dials: `armGain`, `flapMin`, `flapThrust`.
+      - Far reeds (v0.2): half the bushes, cattails and lilies now draw out to 300 m. Do
+        distant shores look better, and does the frame rate hold? (`DETAIL_FAR` in config.)
       - Turning by lowering a wing (`turnRate`), climbing and diving by tilting your wrists
         (`pitchMax`; the wings on screen tilt with your wrists). Is wrist tilt the right pitch
         control, or would hand height or head pitch be better?

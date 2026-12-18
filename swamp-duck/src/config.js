@@ -1,7 +1,7 @@
 // Swamp Duck: build stamp and every tuning number in one place.
 // Bump BUILD on each change you want to test on the Quest.
 
-export const BUILD = '2026-12-17 · v0.1';
+export const BUILD = '2026-12-18 · v0.2';
 
 // World units are metres. The Regions demo worked in "units" over a 100-unit map; one of its
 // units is WS metres here, so its trees (about 3 units tall) come out about 15 m tall.
@@ -64,6 +64,7 @@ export const GRID = 2;              // metres per heightmap cell
 export const VIEW = LOW ? 520 : 640;            // terrain is drawn out to here, fading into the haze
 export const TREE_MESH_DIST = LOW ? 150 : 220;  // nearer than this, trees are blobs; further, billboards
 export const DETAIL_DIST = LOW ? 105 : 150;     // bushes, reeds, cattails and lilies fade out by here
+export const DETAIL_FAR = LOW ? 200 : 300;      // ...and half of them carry on out to here
 export const DETAIL_FADE = 40;      // ...over this many metres
 export const CLOUD_CELL = 192;
 export const CLOUD_VIEW = 1500;
@@ -97,7 +98,8 @@ export const FLY = {
   flapSlowBoost: 1.2,  // flaps are up to (1 + this)× stronger when you're slow
   flapUpWater: 0.9,    // off the water a flap is mostly a jump up
   flapWaterBoost: 1.6,
-  flapMin: 0.5,        // m/s: slower hand movement than this isn't a flap
+  flapMin: 0.3,        // m/s: slower hand movement than this isn't a flap
+  armGain: 2.0,        // arm flaps × this (1 was too hard: a trigger stroke is worth 2.4)
   ceiling: 380,        // lift fades out above here
   eye: 0.3,            // eye height when floating
   waterDrag: 1.4,      // 1/s, while sitting on the water

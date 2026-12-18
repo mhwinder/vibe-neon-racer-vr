@@ -139,6 +139,8 @@ export class Pilot {
     this.strokeStart = false;
     this.armsSeen = 0;
     this.keyFlap = 0;
+    this.peak = 0;          // strongest flap since the last stroke (for the stats readout)
+    this.lastStroke = 0;
     this.out = { bank: 0, pitch: 0, spread: 1, flap: 0, paddle: 0, tuck: 0, armsActive: false };
     this.handsBody = { left: new THREE.Vector3(), right: new THREE.Vector3() };
   }
@@ -177,11 +179,13 @@ export class Pilot {
       const pitchIn = Math.sign(deg) * Math.max(0, Math.abs(deg) - 8) / 32;
       this.pitchS += (clamp(pitchIn, -1, 1) - this.pitchS) * Math.min(1, dt / 0.25);
       o.pitch = this.pitchS;
-      // flapping: downward hand speed (relative to the head), both hands. Measured over real
-      // elapsed time (the frame dt is clamped), and capped so a tracking glitch can't launch you.
+      // flapping: downward hand speed in the room (not relative to the head: people dip their
+      // head and body as they flap, and that's part of the stroke), both hands. Measured over
+      // real elapsed time (the frame dt is clamped), and capped so a tracking glitch can't
+      // launch you. FLY.armGain makes a comfortable flap worth about one trigger stroke.
       const now = performance.now(), rdt = this.lastT ? (now - this.lastT) / 1000 : 0;
       this.lastT = now;
-      for (const [side, p] of [['left', lp], ['right', rp]]) {
+      for (const [side, p] of [['left', L.pos], ['right', R.pos]]) {
         const prev = this.prev[side];
         if (prev && rdt > 0.001 && rdt < 0.25) {
           const vy = (p.y - prev.y) / rdt;
@@ -190,9 +194,10 @@ export class Pilot {
         this.prev[side] = (this.prev[side] || new THREE.Vector3()).copy(p);
       }
       const dl = clamp(-this.vy.left - FLY.flapMin, 0, 4.5), dr = clamp(-this.vy.right - FLY.flapMin, 0, 4.5);
-      flap = (dl + dr) / 2;
+      flap = (dl + dr) / 2 * FLY.armGain;
       // one-armed flapping helps a little and slews you round
       o.bank += clamp((dr - dl) * 0.15, -0.3, 0.3);
+      if (flap > this.peak) this.peak = flap;
     } else {
       this.prev.left = this.prev.right = null;
       this.lastT = 0;
@@ -226,6 +231,7 @@ export class Pilot {
     // a stroke starts on a strong downstroke and ends once the hands come back up (or the key
     // stroke ends), so each flap makes one whump
     this.strokeStart = flap > 0.6 && !this.stroke;
+    if (this.strokeStart) { this.lastStroke = this.peak; this.peak = 0; }
     if (flap > 0.6) this.stroke = true;
     else if (this.stroke && flap < 0.15 && (this.keyFlap < 0 || (this.vy.left > 0.2 && this.vy.right > 0.2) || !(xr && L.connected))) this.stroke = false;
     this.flap = flap;

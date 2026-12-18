@@ -20,7 +20,8 @@ import { mulberry32, hashU, clamp, lerp, smoothstep, makePerlin, fbm, boxBlur } 
 import { SWAMP, CHUNK, GRID, WS } from './config.js';
 
 export const INST = 16; // floats per instance: pos3 scale3 | rotY tilt seed pheno | jitter spin | r g b mode
-export const KINDS = ['trees', 'bushes', 'cattails', 'lilies', 'dead0', 'dead1', 'towers'];
+export const KINDS = ['trees', 'bushes', 'cattails', 'lilies', 'dead0', 'dead1', 'towers', 'bushesFar', 'cattailsFar', 'liliesFar'];
+export const DETAIL_KINDS = ['bushes', 'cattails', 'lilies'];   // each also has a ...Far half
 
 const N = CHUNK / GRID;   // cells per chunk side
 const A = 20;             // apron cells: bandSmooth×2 + isoRadius + smoothing, rounded up
@@ -211,6 +212,13 @@ export function createSwampGen(seed = SWAMP.seed, over = {}) {
     }
     for (const t of towers) if (t.own) push('towers', t.x, -0.1 * WS, t.z, ts, ts, ts, t.ang, 0, 0, 0.5, 0.5, 0, 1, 1, 1, 1);
 
+    // Small things split in two alternating halves: one is drawn near only, the other out to
+    // twice the distance, so distant reed beds still read as reed beds at half the cost.
+    for (const k of DETAIL_KINDS) {
+      const all = out[k], near = [], far = [];
+      for (let i = 0, n = 0; i < all.length; i += INST, n++) (n & 1 ? far : near).push(...all.slice(i, i + INST));
+      out[k] = near; out[k + 'Far'] = far;
+    }
     const arrays = {};
     for (const k of KINDS) arrays[k] = new Float32Array(out[k]);
     return { ci, cj, arrays, towers: towers.filter(t => t.own).map(t => ({ x: t.x, z: t.z, ang: t.ang, size: ts })), ms: performance.now() - t0 };
